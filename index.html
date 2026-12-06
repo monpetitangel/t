@@ -108,7 +108,7 @@
   .tabs button.on { color: #111; }
 
   /* 각주 위젯 탭 */
-  #fnPost { height: 520px; font-family: Consolas, "D2Coding", monospace; font-size: 12px; color: #333; }
+  #fnPost, .code-area { height: 520px; font-family: Consolas, "D2Coding", monospace; font-size: 12px; color: #333; }
   .slots { height: 520px; overflow: auto; }
   .slots .empty { margin: 0; padding: 14px 16px; color: #bbb; }
   .slot { padding: 12px; border-bottom: 1px solid #eee; }
@@ -118,12 +118,15 @@
   .slot textarea { height: 150px; border: 1px solid #ddd; padding: 10px 12px; font-size: 13px; line-height: 1.6; }
   .slot textarea:focus { border-color: #111; }
   .out-panel { margin-top: 20px; }
+  #tab-up .out-panel:has(.fn-msg:empty):has(iframe[hidden]) { display: none; }
+  #upMsg { border-top: 0; }
+  #upMsg + iframe { border-top: 1px solid #ddd; }
   #fnOut { height: 180px; font-family: Consolas, "D2Coding", monospace; font-size: 12px; color: #333; }
   .fn-msg { margin: 0; padding: 8px 12px; border-top: 1px solid #ddd; font-size: 12px; white-space: pre-wrap; }
   .fn-msg:empty { display: none; }
   .fn-msg.err { background: #111; color: #fff; }
   .fn-msg.ok { color: #666; }
-  #fnPreview { display: block; width: 100%; height: 520px; border: 0; border-top: 1px solid #ddd; background: #fff; }
+  #upPreview, #fnPreview { display: block; width: 100%; height: 520px; border: 0; border-top: 1px solid #ddd; background: #fff; }
 </style>
 </head>
 <body>
@@ -132,6 +135,7 @@
     <nav class="tabs">
       <button class="on" data-tab="backup">티스토리 백업</button>
       <button data-tab="fn">각주 위젯</button>
+      <button data-tab="up">위젯 업데이트</button>
     </nav>
     <span id="tabSub">서식·색·배경 없이 글자만</span>
   </header>
@@ -253,6 +257,43 @@
       <li>표시마다 생긴 칸에서 캐릭터를 고르고, 상태창을 복사한 그대로 붙여넣어요. 칸 나누기는 알아서 해요.</li>
       <li>목록에 없는 위젯은 <b>위젯 코드 직접 붙여넣기</b>를 고르세요.</li>
       <li><b>완성본 만들기</b> → <b>코드 복사</b> 후 티스토리 HTML 모드에 통째로 붙여넣으세요.</li>
+    </ul>
+  </section>
+
+  <section id="tab-up" hidden>
+    <div class="grid">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>예전 글</h2>
+          <div class="btns">
+            <button class="ghost" id="upClear">비우기</button>
+            <button class="main" id="upMake">새 버전으로 바꾸기</button>
+          </div>
+        </div>
+        <textarea id="upSrc" class="code-area" spellcheck="false" placeholder="티스토리 HTML 모드에서 예전 글 전체를 복사해 붙여넣으세요."></textarea>
+        <div class="panel-foot"><span>각주가 달린 글 통째로</span><span id="upStat"></span></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>새 버전</h2>
+          <div class="btns">
+            <button id="upCopy">코드 복사</button>
+          </div>
+        </div>
+        <textarea id="upOut" class="code-area" readonly placeholder="바뀐 코드가 여기에 나와요."></textarea>
+        <div class="panel-foot"><span>티스토리 HTML 모드에 통째로 덮어쓰기</span><span></span></div>
+      </section>
+    </div>
+    <section class="panel out-panel">
+      <p class="fn-msg" id="upMsg"></p>
+      <iframe id="upPreview" title="미리보기" hidden></iframe>
+    </section>
+
+    <ul class="help">
+      <li>예전에 각주 위젯을 달아 올린 글을, 티스토리 HTML 모드에서 전체 복사해 왼쪽에 붙여넣어요.</li>
+      <li><b>새 버전으로 바꾸기</b>를 누르면 위젯 내용은 그대로 두고 각주 방식과 스타일만 지금 버전으로 바뀌어요.</li>
+      <li><b>코드 복사</b> 후 그 글의 HTML 모드 내용을 전부 지우고 붙여넣으세요.</li>
     </ul>
   </section>
 </div>
@@ -377,12 +418,13 @@ update();
 <script>
 /* ---------- 상단 탭 ---------- */
 (() => {
-  const subs = { backup: '서식·색·배경 없이 글자만', fn: '본문에 ♥ 각주 위젯 달기' };
+  const subs = { backup: '서식·색·배경 없이 글자만', fn: '본문에 ♥ 각주 위젯 달기', up: '예전에 올린 글을 지금 버전 각주로' };
   const show = name => {
     if (!subs[name]) name = 'backup';
     document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
     $('tab-backup').hidden = name !== 'backup';
     $('tab-fn').hidden = name !== 'fn';
+    $('tab-up').hidden = name !== 'up';
     $('tabSub').textContent = subs[name];
     try { history.replaceState(null, '', '#' + name); } catch (_) {}   // 미리보기 창 등에서는 주소를 못 바꿔서 그냥 넘어감
   };
@@ -583,6 +625,82 @@ $('fnCopy').onclick = () => {
 };
 
 renderSlots();
+
+/* ---------- 위젯 업데이트: 예전 버전 글 → 지금 버전 ---------- */
+// <div ...>를 연 자리에서 짝이 맞는 </div> 끝 위치
+function closeOf(s, open){
+  let d = 0;
+  for (const x of s.slice(open).matchAll(/<div\b|<\/div>/gi)){
+    d += x[0].toLowerCase() === '<div' ? 1 : -1;
+    if (d === 0) return {start: open + x.index, end: open + x.index + x[0].length};
+  }
+  stop('닫는 </div>를 못 찾았어요. 글 전체를 복사했는지 확인해 주세요');
+}
+function upgrade(html){
+  // 예전 각주 스타일 지우기
+  let post = html.replace(/<style\b[^>]*>(?:(?!<\/style>)[\s\S])*?fn-pop[\s\S]*?<\/style>\s*/gi, '');
+  const widgets = [];
+  for (let k = 1; ; k++){
+    const om = post.match(/<div\s+class="fn-pop"[^>]*>/i);
+    if (!om) break;
+    const c = closeOf(post, om.index);
+    const widget = post.slice(om.index + om[0].length, c.start).replace(/^\r?\n/, '').replace(/\r?\n$/, '');   // 각주가 붙일 때 넣은 앞뒤 줄바꿈만 뗌
+    let before = post.slice(0, om.index);
+    const mark = `[[${k}]]`;
+    let m;
+    if ((m = before.match(/(<\/b>)?<span\s+class="fn-w"[^>]*>([\s\S]*?)<label\s+class="fn"[^>]*>[\s\S]*?<\/label>\s*<\/span>\s*$/i))){
+      // 지금 버전(fn-w)으로 이미 달린 각주 → 다시 만들기
+      const b = m[2].match(/^<b>([\s\S]*)<\/b>$/i);
+      before = before.slice(0, m.index) + (m[1] && b ? b[1] + mark + '</b>' : m[2] + mark);
+    } else if ((m = before.match(/(<\/b>)?\s*<label\s+class="fn"[^>]*>[\s\S]*?<\/label>\s*$/i))){
+      // 예전 버전: 문장 끝(대사면 </b> 뒤)에 하트만 붙어 있음
+      before = before.slice(0, m.index) + mark + (m[1] || '');
+    } else stop(`${k}번째 위젯 앞에서 ♥ 각주를 못 찾았어요`);
+    widgets.push(widget);
+    post = before + post.slice(c.end);
+  }
+  if (!widgets.length) stop('각주 위젯이 달린 곳을 못 찾았어요');
+  // fn-p 문단을 원래 <p>로, fn-gap 표시 지우기
+  for (;;){
+    const m = post.match(/<div\s+class="fn-p"([^>]*)>/i);
+    if (!m) break;
+    const c = closeOf(post, m.index);
+    post = post.slice(0, m.index) + '<p' + m[1] + '>' + post.slice(m.index + m[0].length, c.start) + '</p>' + post.slice(c.end);
+  }
+  post = post.replace(/<p\s+class="fn-gap"/gi, '<p');
+  // 지금 버전 규칙으로 다시 달기
+  widgets.forEach((w, i) => { post = insert(post, String(i + 1), fixI(w)); });
+  return {out: '<style>\n' + STYLE + '</style>\n' + post, count: widgets.length};
+}
+const upMsg = $('upMsg');
+$('upMake').onclick = () => {
+  upMsg.className = 'fn-msg'; upMsg.textContent = '';
+  try{
+    const src = $('upSrc').value;
+    if (!src.trim()) stop('예전 글을 붙여넣어 주세요');
+    const {out, count} = upgrade(src);
+    $('upOut').value = out;
+    upMsg.className = 'fn-msg ok';
+    upMsg.textContent = `각주 ${count}개를 지금 버전으로 바꿨어요. 아래 미리보기에서 ♥를 눌러 확인해 보세요.`;
+    const pv = $('upPreview');
+    pv.hidden = false;
+    pv.srcdoc = '<!DOCTYPE html><meta charset="utf-8"><body style="margin:0;padding:20px 24px;font:16px/1.8 -apple-system,\'Apple SD Gothic Neo\',\'Malgun Gothic\',sans-serif;color:#111;max-width:680px">' + out + '</body>';
+  }catch(e){
+    $('upOut').value = '';
+    $('upPreview').hidden = true;
+    upMsg.className = 'fn-msg err';
+    upMsg.textContent = e instanceof Stop ? e.message : '오류: ' + e.message;
+  }
+};
+$('upSrc').addEventListener('input', () => {
+  const n = ($('upSrc').value.match(/class="fn-pop"/g) || []).length;
+  $('upStat').textContent = n ? `각주 ${n}개` : '';
+});
+$('upCopy').onclick = () => {
+  if (!$('upOut').value) return toast('먼저 바꾸기를 눌러 주세요');
+  copy(null, $('upOut').value);
+};
+$('upClear').onclick = () => { $('upSrc').value = ''; $('upOut').value = ''; $('upStat').textContent = ''; $('upPreview').hidden = true; upMsg.textContent = ''; upMsg.className = 'fn-msg'; };
 })();
 </script>
 </body>
