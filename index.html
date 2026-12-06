@@ -681,6 +681,25 @@ $('fnCopy').onclick = () => {
   copy(null, outEl.value);
 };
 
+/* 새로고침해도 안 날아가게: 이 브라우저에 저장 */
+const FN_KEY = 'tb-fn-v1';
+let fnTimer;
+function saveFn(){
+  clearTimeout(fnTimer);
+  fnTimer = setTimeout(() => {
+    saveSlots();
+    try { localStorage.setItem(FN_KEY, JSON.stringify({post: postEl.value, slots: slotState})); } catch (_) {}
+  }, 300);
+}
+try {
+  const d = JSON.parse(localStorage.getItem(FN_KEY) || 'null');
+  if (d){ postEl.value = d.post || ''; Object.assign(slotState, d.slots || {}); }
+} catch (_) {}
+postEl.addEventListener('input', saveFn);
+slotsEl.addEventListener('input', saveFn);
+slotsEl.addEventListener('change', saveFn);
+['fnMark','fnClear'].forEach(id => $(id).addEventListener('click', saveFn));
+
 renderSlots();
 
 /* ---------- 위젯 업데이트: 예전 버전 글 → 지금 버전 ---------- */
@@ -730,6 +749,10 @@ function upgrade(html){
   return {out: '<style>\n' + STYLE + '</style>\n' + post, count: widgets.length};
 }
 const upMsg = $('upMsg');
+const UP_KEY = 'tb-up-v1';
+try { $('upSrc').value = localStorage.getItem(UP_KEY) || ''; } catch (_) {}
+const saveUp = () => { try { localStorage.setItem(UP_KEY, $('upSrc').value); } catch (_) {} };
+$('upSrc').addEventListener('input', saveUp);
 $('upMake').onclick = () => {
   upMsg.className = 'fn-msg'; upMsg.textContent = '';
   try{
@@ -757,7 +780,31 @@ $('upCopy').onclick = () => {
   if (!$('upOut').value) return toast('먼저 바꾸기를 눌러 주세요');
   copy(null, $('upOut').value);
 };
-$('upClear').onclick = () => { $('upSrc').value = ''; $('upOut').value = ''; $('upStat').textContent = ''; $('upPreview').hidden = true; upMsg.textContent = ''; upMsg.className = 'fn-msg'; };
+$('upClear').onclick = () => { $('upSrc').value = ''; saveUp(); $('upOut').value = ''; $('upStat').textContent = ''; $('upPreview').hidden = true; upMsg.textContent = ''; upMsg.className = 'fn-msg'; };
+})();
+
+/* ---------- 티스토리 백업 탭도 새로고침해도 안 날아가게 ---------- */
+(() => {
+  const KEY = 'tb-backup-v1';
+  const ids = ['src','blank','size','speaker','trim','spaces','invis','lineno'];
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (d) {
+      ids.forEach(id => { const e = $(id); if (!(id in d)) return; if (e.type === 'checkbox') e.checked = d[id]; else e.value = d[id]; });
+      update();
+    }
+  } catch (_) {}
+  let t;
+  const save = () => {
+    clearTimeout(t);
+    t = setTimeout(() => {
+      const d = {};
+      ids.forEach(id => { const e = $(id); d[id] = e.type === 'checkbox' ? e.checked : e.value; });
+      try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (_) {}
+    }, 300);
+  };
+  ids.forEach(id => { $(id).addEventListener('input', save); $(id).addEventListener('change', save); });
+  $('clear').addEventListener('click', save);
 })();
 </script>
 </body>
