@@ -109,7 +109,22 @@
 
   /* 각주 위젯 탭 */
   #fnPost, .code-area { height: 520px; font-family: Consolas, "D2Coding", monospace; font-size: 12px; color: #333; }
-  .slots { height: 520px; overflow: auto; }
+  /* 본문 찾기 */
+  .find-bar { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid #ddd; }
+  .find-bar input { flex: 1; min-width: 0; font: inherit; font-size: 13px; padding: 5px 8px; border: 1px solid #ccc; border-radius: 0; outline: none; background: #fff; color: #111; }
+  .find-bar input:focus { border-color: #111; }
+  .find-bar button { padding: 5px 10px; line-height: 1; }
+  #fnFindStat { min-width: 3.5em; text-align: right; font-size: 12px; color: #888; font-variant-numeric: tabular-nums; }
+  .hl-wrap { position: relative; background: #fff; }
+  .hl-back {
+    position: absolute; inset: 0; overflow: hidden; pointer-events: none; box-sizing: border-box;
+    padding: 14px 16px; white-space: pre-wrap; overflow-wrap: break-word; color: transparent;
+    font-family: Consolas, "D2Coding", monospace; font-size: 12px; line-height: 1.75;
+  }
+  .hl-back mark { background: #e8e8e8; color: transparent; }
+  .hl-back mark.cur { background: #bdbdbd; }
+  #fnPost { position: relative; background: transparent; }
+  .slots { flex: 1 1 auto; height: 520px; overflow: auto; }   /* 왼쪽에 찾기 줄이 있어서 남는 높이만큼 늘려 아래 끝선 맞춤 */
   .slots .empty { margin: 0; padding: 14px 16px; color: #bbb; }
   .slot { padding: 12px; border-bottom: 1px solid #eee; }
   .slot-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
@@ -225,7 +240,16 @@
             <button id="fnMark">커서 자리에 표시 넣기</button>
           </div>
         </div>
-        <textarea id="fnPost" spellcheck="false" placeholder="티스토리 HTML 모드 내용을 붙여넣으세요."></textarea>
+        <div class="find-bar">
+          <input id="fnFind" type="text" placeholder="본문에서 찾기 (Enter 다음 · Shift+Enter 이전)" autocomplete="off">
+          <span id="fnFindStat"></span>
+          <button class="ghost" id="fnPrev" title="이전">↑</button>
+          <button class="ghost" id="fnNext" title="다음">↓</button>
+        </div>
+        <div class="hl-wrap">
+          <div class="hl-back" id="fnBack" aria-hidden="true"></div>
+          <textarea id="fnPost" spellcheck="false" placeholder="티스토리 HTML 모드 내용을 붙여넣으세요."></textarea>
+        </div>
         <div class="panel-foot"><span>위젯 달 문장 끝에 [[1]], [[2]] …</span><span id="fnCount"></span></div>
       </section>
 
@@ -253,6 +277,7 @@
 
     <ul class="help">
       <li>본문을 붙여넣고, 위젯 달 문장 끝에 [[1]]처럼 표시해요. 커서를 문장 끝에 두고 <b>커서 자리에 표시 넣기</b>를 눌러도 돼요.</li>
+      <li>글이 길면 위쪽 <b>찾기</b> 칸에 문장 끝부분을 쳐 보세요. 찾은 곳이 회색으로 칠해지고, 그 상태로 <b>커서 자리에 표시 넣기</b>를 누르면 찾은 글자 바로 뒤에 표시가 들어가요.</li>
       <li>표시는 문단 끝(빈 줄 앞)에 넣어요. 대사라면 일본어 줄 말고 그 아래 (번역) 줄 끝에 넣으면 돼요.</li>
       <li>표시마다 생긴 칸에서 캐릭터를 고르고, 상태창을 복사한 그대로 붙여넣어요. 칸 나누기는 알아서 해요.</li>
       <li>목록에 없는 위젯은 <b>위젯 코드 직접 붙여넣기</b>를 고르세요.</li>
@@ -455,6 +480,7 @@ function saveSlots(){
 function renderSlots(){
   saveSlots();
   const nums = markers(postEl.value);
+  paint();
   $('fnCount').textContent = nums.length ? `표시 ${nums.length}개` : '';
   if (!nums.length){ slotsEl.innerHTML = EMPTY; return; }
   const have = [...slotsEl.querySelectorAll('.slot')].map(s=>s.dataset.n).join(',');
@@ -475,6 +501,42 @@ function renderSlots(){
   }
 }
 postEl.addEventListener('input', renderSlots);
+
+/* 본문 찾기: 찾은 곳을 회색으로 칠하고, 커서를 찾은 글자 바로 뒤에 둠 → "커서 자리에 표시 넣기"를 누르면 거기에 들어감 */
+const findEl = $('fnFind'), back = $('fnBack');
+let hits = [], cur = -1;
+function paint(){
+  const t = postEl.value, q = findEl.value;
+  hits = [];
+  if (q) for (let i = t.indexOf(q); i !== -1; i = t.indexOf(q, i + q.length)) hits.push(i);
+  if (cur >= hits.length) cur = hits.length ? 0 : -1;
+  let h = '', last = 0;
+  hits.forEach((p, k) => {
+    h += esc(t.slice(last, p)) + `<mark${k === cur ? ' class="cur"' : ''}>` + esc(t.slice(p, p + q.length)) + '</mark>';
+    last = p + q.length;
+  });
+  back.innerHTML = h + esc(t.slice(last)) + '\n ';
+  back.style.paddingRight = (16 + postEl.offsetWidth - postEl.clientWidth) + 'px';   // 스크롤바 폭만큼
+  back.scrollTop = postEl.scrollTop;
+  $('fnFindStat').textContent = q ? (hits.length ? `${cur + 1} / ${hits.length}` : '없음') : '';
+}
+function go(d){
+  paint();
+  if (!hits.length) return;
+  cur = cur < 0 ? (d < 0 ? hits.length - 1 : 0) : (cur + d + hits.length) % hits.length;
+  paint();
+  const m = back.querySelector('mark.cur');
+  postEl.scrollTop = Math.max(0, m.offsetTop - postEl.clientHeight / 2);
+  back.scrollTop = postEl.scrollTop;
+  const end = hits[cur] + findEl.value.length;
+  postEl.setSelectionRange(end, end);
+}
+findEl.addEventListener('input', () => { cur = -1; go(1); });
+findEl.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); go(e.shiftKey ? -1 : 1); } });
+$('fnNext').onclick = () => go(1);
+$('fnPrev').onclick = () => go(-1);
+postEl.addEventListener('scroll', () => { back.scrollTop = postEl.scrollTop; });
+new ResizeObserver(paint).observe(postEl);
 
 $('fnMark').onclick = () => {
   const nums = markers(postEl.value).map(Number);
