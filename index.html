@@ -561,18 +561,25 @@ function namesOf(t){
   return [d['1'], d['2']];
 }
 function parseValues(text, C, U){
-  const L = text.trim().split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
-  if (L.length !== 11) stop(`값이 11줄이어야 해요 (지금 ${L.length}줄)`);
-  const t = L[3].split(/\s+/);
-  if (t.length !== 3) stop(`4번째 줄은 "시간 키스 섹스" 세 개여야 해요: ${L[3]}`);
+  const all = text.trim().split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  const i01 = all.findIndex(l => /^01/.test(l));
+  if (i01 < 0) stop('"01이름…" 낙서 줄을 못 찾았어요');
+  // 01 줄 앞: ♪ 같은 기호만 있는 줄은 버리고, 위치 / 날짜 / D+ / 시간·키스·섹스
+  const head = all.slice(0, i01).filter(l => /[\p{L}\p{N}]/u.test(l));
+  if (head.length < 4) stop(`01 줄 앞에 위치·날짜·D+·시간 줄이 모자라요 (지금 ${head.length}줄)`);
+  const t = head.slice(3).join(' ').split(/\s+/);   // 한 줄에 "23:10 25 8"이든, 세 줄로 나뉘어 있든
+  if (t.length !== 3) stop(`시간·키스·섹스는 세 개여야 해요: ${head.slice(3).join(' / ')}`);
+  // 01 줄부터: 01 / 02 / WEAR / POSE / WEAR / POSE / 속마음
+  const L = all.slice(i01);
+  if (L.length < 7) stop(`01 줄부터 7줄이 있어야 해요 (지금 ${L.length}줄)`);
   const strip = (line, ...ps) => { for (const p of ps) if (line.startsWith(p)) return line.slice(p.length).trim(); stop(`줄 앞부분이 예상과 달라요 (${ps.join(' / ')}): ${line}`); };
   return {
-    '위치':L[0], '날짜':L[1], '만난지':L[2], '시간':t[0], '키스':t[1], '섹스':t[2],
-    'C낙서': strip(L[4], `01 ${C}`, `01${C}`, '01'),
-    'U낙서': strip(L[5], `02 ${U}`, `02${U}`, '02'),
-    'C의상': strip(L[6],'WEAR'), 'C자세': strip(L[7],'POSE'),
-    'U의상': strip(L[8],'WEAR'), 'U자세': strip(L[9],'POSE'),
-    'C속마음': L[10],
+    '위치':head[0], '날짜':head[1], '만난지':head[2], '시간':t[0], '키스':t[1], '섹스':t[2],
+    'C낙서': strip(L[0], `01 ${C}`, `01${C}`, '01'),
+    'U낙서': strip(L[1], `02 ${U}`, `02${U}`, '02'),
+    'C의상': strip(L[2],'WEAR'), 'C자세': strip(L[3],'POSE'),
+    'U의상': strip(L[4],'WEAR'), 'U자세': strip(L[5],'POSE'),
+    'C속마음': L.slice(6).join(' '),
   };
 }
 function parseCard(text){
