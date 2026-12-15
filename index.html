@@ -37,6 +37,18 @@
   .chk { display: flex; align-items: center; gap: 5px; font-size: 13px; cursor: pointer; user-select: none; }
   .chk input { accent-color: #111; margin: 0; }
 
+  /* 글자 바꾸기 */
+  .rep { border: 1px solid #ddd; padding: 10px 16px 12px; margin: -8px 0 20px; }
+  .rep-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .rep-head .label { font-size: 12px; color: #777; }
+  .rep-rows { display: flex; flex-direction: column; gap: 6px; }
+  .rep-row { display: flex; align-items: center; gap: 8px; }
+  .rep-row input { flex: 1; min-width: 0; font: inherit; font-size: 13px; padding: 5px 8px; border: 1px solid #ccc; border-radius: 0; outline: none; background: #fff; color: #111; }
+  .rep-row input:focus { border-color: #111; }
+  .rep-row .arrow { color: #999; font-size: 13px; }
+  .rep-row .cnt { flex: 0 0 3.5em; text-align: right; font-size: 12px; color: #888; font-variant-numeric: tabular-nums; }
+  .rep-row button { padding: 5px 10px; line-height: 1; }
+  .rep-empty { font-size: 12px; color: #bbb; }
   /* 2단 */
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
   @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
@@ -187,6 +199,18 @@
     <label class="chk"><input type="checkbox" id="spaces" checked>연속 공백 1칸</label>
     <label class="chk"><input type="checkbox" id="invis" checked>숨은 특수문자 지우기</label>
     <label class="chk"><input type="checkbox" id="lineno">줄 앞 번호 지우기</label>
+  </div>
+
+  <div class="rep">
+    <div class="rep-head">
+      <span class="label">글자 바꾸기 (원본에서 바꿔요, 목록은 새로고침해도 남아요)</span>
+      <span style="display:flex;gap:6px;">
+        <button class="ghost" id="repAdd">+ 추가</button>
+        <button class="ghost" id="repUndo" hidden>되돌리기</button>
+        <button id="repAll">전부 바꾸기</button>
+      </span>
+    </div>
+    <div class="rep-rows" id="repRows"></div>
   </div>
 
   <div class="grid">
@@ -374,6 +398,51 @@ function getLines() {
   return out;
 }
 
+/* ---------- 글자 바꾸기 (연주아 → 주아 같은 것) ---------- */
+const REP_KEY = 'tb-replace-v1';
+let repRules = [];
+try { repRules = JSON.parse(localStorage.getItem(REP_KEY) || '[]'); } catch (_) {}
+if (!Array.isArray(repRules)) repRules = [];
+let repPrev = null;   // 되돌리기용 (바꾸기 직전 원본)
+function repCounts(){
+  // 지금 원본에 찾을 글자가 몇 곳 있는지
+  const t = $('src').value;
+  return repRules.map(r => { if (!r.from) return ''; const n = t.split(r.from).length - 1; return n ? n + '곳' : '없음'; });
+}
+function repApply(list){
+  const before = $('src').value; let t = before;
+  for (const r of list) if (r.from) t = t.split(r.from).join(r.to || '');
+  if (t === before){ toast('바꿀 글자가 없어요'); return; }
+  repPrev = before; $('repUndo').hidden = false;
+  $('src').value = t; $('src').dispatchEvent(new Event('input'));
+  toast('바꿨어요');
+}
+function saveRep(){ try { localStorage.setItem(REP_KEY, JSON.stringify(repRules)); } catch (_) {} }
+function renderRep(){
+  const box = $('repRows');
+  if (!repRules.length){ box.innerHTML = '<span class="rep-empty">+ 추가를 눌러 바꿀 글자를 넣어요. 예: 연주아 → 주아</span>'; return; }
+  box.innerHTML = '';
+  repRules.forEach((r, i) => {
+    const d = document.createElement('div'); d.className = 'rep-row';
+    d.innerHTML = '<input placeholder="찾을 글자"><span class="arrow">→</span><input placeholder="바꿀 글자 (비우면 지움)"><span class="cnt"></span><button data-go>바꾸기</button><button class="ghost" data-del title="지우기">×</button>';
+    const [a, b] = d.querySelectorAll('input');
+    a.value = r.from || ''; b.value = r.to || '';
+    a.addEventListener('input', () => { r.from = a.value; saveRep(); refreshRepCounts(); });
+    b.addEventListener('input', () => { r.to = b.value; saveRep(); });
+    d.querySelector('[data-go]').onclick = () => repApply([r]);
+    d.querySelector('[data-del]').onclick = () => { repRules.splice(i, 1); saveRep(); renderRep(); };
+    box.appendChild(d);
+  });
+  refreshRepCounts();
+}
+function refreshRepCounts(){
+  const c = repCounts();
+  document.querySelectorAll('#repRows .rep-row .cnt').forEach((e, i) => e.textContent = c[i] || '');
+}
+$('repAll').onclick = () => repApply(repRules);
+$('repUndo').onclick = () => { if (repPrev === null) return; $('src').value = repPrev; repPrev = null; $('repUndo').hidden = true; $('src').dispatchEvent(new Event('input')); toast('되돌렸어요'); };
+$('repAdd').onclick = () => { repRules.push({from: '', to: ''}); saveRep(); renderRep(); const ins = $('repRows').querySelectorAll('.rep-row input'); ins[ins.length - 2].focus(); };
+
 function buildHTML(lines) {
   const size = $('size').value;
   const attr = size ? ` data-ke-size="${size}"` : '';
@@ -388,6 +457,7 @@ function update() {
   const html = buildHTML(lines);
   $('preview').innerHTML = html || '<p class="empty">결과가 여기에 나와요.</p>';
   $('code').value = html;
+  if (typeof refreshRepCounts === 'function') refreshRepCounts();
   $('srcStat').textContent = raw ? `${raw.length.toLocaleString()}자` : '';
   $('stat').textContent = lines.length
     ? `문단 ${lines.length}개 · ${lines.join('').length.toLocaleString()}자` : '';
@@ -984,6 +1054,8 @@ $('upCopy').onclick = () => {
 };
 $('upClear').onclick = () => { $('upSrc').value = ''; saveUp(); $('upOut').value = ''; $('upStat').textContent = ''; $('upPreview').hidden = true; upMsg.textContent = ''; upMsg.className = 'fn-msg'; };
 })();
+
+renderRep(); update();
 
 /* ---------- 티스토리 백업 탭도 새로고침해도 안 날아가게 ---------- */
 (() => {
