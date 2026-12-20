@@ -67,6 +67,15 @@
   }
   textarea:focus { outline: none; }
   #src { height: 520px; }
+  .src-ed { height: 340px; overflow: auto; padding: 14px 16px; line-height: 1.75; color: #111; outline: none; word-break: break-all; resize: vertical; }
+  .src-ed:empty::before { content: attr(data-ph); color: #aaa; pointer-events: none; }
+  .src-ed > div { min-height: 1.75em; }
+  .src-ed b, .src-ed strong { font-weight: 700; }
+  .src-ed .mb { width: -webkit-fit-content; width: fit-content; min-width: 2.2em; max-width: 80%; margin: 3px 0; padding: 4px 12px; background: #f1f1f1; border-radius: 14px; }
+  .src-ed .mb[data-side="r"] { margin-left: auto; }
+  /* 묶음 첫 말풍선에만 꼬리 */
+  .src-ed .mb:first-child:not([data-side]), .src-ed :not(.mb) + .mb:not([data-side]), .src-ed .mb[data-side="r"] + .mb:not([data-side]) { border-top-left-radius: 4px; }
+  .src-ed .mb:first-child[data-side="r"], .src-ed :not(.mb) + .mb[data-side="r"], .src-ed .mb:not([data-side]) + .mb[data-side="r"] { border-top-right-radius: 4px; }
 
   .preview { height: 520px; overflow: auto; padding: 14px 16px; line-height: 1.75; }
   .preview p { margin: 0; min-height: 1.75em; }
@@ -227,12 +236,22 @@
   .drawer .chk { font-size: 13px; }
   .drawer.rep { margin: 0; border-left: 0; border-right: 0; border-top: 0; border-radius: 0; }
   .rep-btns { display: flex; gap: 6px; }
+  .panel-head .hsep { width: 1px; height: 18px; background: #e3e3e3; margin: 0 2px; }
   .rep-row input { background: #fff; }
   .slot-tag { border-radius: 6px; }
   .slot select { height: 30px; }
   .slot textarea { border-radius: 6px; border-color: #dcdcdc; }
   .slot textarea:focus { border-color: #111; }
-  @media (max-width: 520px) { #tab-backup #src { height: 280px; } #tab-backup .slots { height: auto; max-height: 360px; } }
+  @media (max-width: 520px) { #tab-backup #src, .src-ed { height: 280px; } #tab-backup .slots { height: auto; max-height: 360px; } }
+  .panel-head h2 { white-space: nowrap; flex-shrink: 0; }
+  @media (max-width: 520px) {
+    #tab-backup .panel-head { padding: 0 10px 0 14px; gap: 8px; }
+    #tab-backup .panel-head .btns { gap: 4px; min-width: 0; }
+    #tab-backup .panel-head .btns button { padding: 0 7px; font-size: 12px; flex-shrink: 0; }
+    #tab-backup .panel-head .btns .ed-bold { width: 28px; padding: 0; }
+    #tab-backup .panel-head .hsep { display: none; }
+    #tab-backup .ed-wrap.ed-tall { height: 440px; }
+  }
 </style>
 </head>
 <body>
@@ -253,6 +272,9 @@
         <div class="panel-head">
           <h2>원본</h2>
           <div class="btns">
+            <button class="ed-bold" id="srcBold" title="고른 글자 굵게 / 풀기 (원본에 **글자** 로 표시돼요)">B</button>
+            <button id="srcMsg" title="고른 줄을 말풍선으로 / 풀기">말풍선</button>
+            <span class="hsep"></span>
             <button class="ghost tog" id="togOpt" aria-pressed="false">정리 옵션</button>
             <button class="ghost tog" id="togRep" aria-pressed="false">글자 바꾸기<span class="badge" id="repBadge"></span></button>
             <button class="ghost" id="clear">비우기</button>
@@ -316,7 +338,8 @@
           <div class="rep-rows" id="repRows"></div>
         </div>
 
-        <textarea id="src" placeholder="여기에 붙여넣으세요.&#10;위젯 달 문장 끝에 [[1]], 말풍선은 줄 전체를 [대괄호]로."></textarea>
+        <textarea id="src" hidden></textarea>
+        <div id="srcEd" class="src-ed" contenteditable="true" spellcheck="false" data-ph="여기에 붙여넣으세요. 위젯 달 문장 끝에 [[1]]"></div>
         <div class="panel-foot"><span>위젯 달 문장 끝에 [[1]], [[2]] …</span><span id="srcStat"></span></div>
       </section>
 
@@ -333,22 +356,11 @@
       <div class="panel-head">
         <h2>완성본</h2>
         <div class="btns">
-          <button class="ghost" id="nwRebuild" title="원본·위젯 기준으로 새로 만들기 (여기서 직접 고친 건 사라져요)">다시 만들기</button>
           <button class="main" id="nwCopy">HTML 코드 복사</button>
         </div>
       </div>
       <div class="ed-wrap ed-tall">
-        <div class="ed-bar">
-          <button class="ed-bold" id="nwBold" title="고른 글자 볼드 / 볼드 풀기">B</button>
-          <span class="sep"></span>
-          <input type="text" id="nwFind" placeholder="찾을 글자">
-          <input type="text" id="nwRep" placeholder="바꿀 글자">
-          <label title="낙서·속마음 같은 위젯 안 글자도 바꾸기"><input type="checkbox" id="nwInW">위젯 안도</label>
-          <span class="ed-stat" id="nwStat"></span>
-          <button id="nwRepAll">바꾸기</button>
-          <button id="nwUndo" class="ghost" title="방금 한 바꾸기 되돌리기">↶</button>
-        </div>
-        <iframe class="ed-frame" id="nwFrame" title="완성본 고치기" hidden></iframe>
+        <iframe class="ed-frame" id="nwFrame" title="완성본 미리보기" hidden></iframe>
         <p class="ed-empty">원본을 붙여넣으면 여기에 완성본이 나와요.</p>
       </div>
       <div class="panel-foot ed-foot"><p class="fn-msg ed-msg" id="nwMsg"></p><span id="stat"></span></div>
@@ -362,11 +374,13 @@
   </div>
 
   <ul class="help">
-    <li>원본을 붙여넣으면 정리돼서 오른쪽 <b>완성본</b>에 바로 나와요. HTML 모드 글이 아니라 그냥 글을 붙여넣으면 돼요. 정리 방식은 원본 칸 위 <b>정리 옵션</b>, 이름 바꾸기 같은 건 <b>글자 바꾸기</b>에서 정해요.</li>
+    <li>원본을 붙여넣으면 정리돼서 오른쪽 <b>완성본</b>에 바로 나와요. HTML 모드 글이 아니라 그냥 글을 붙여넣으면 돼요. 고치는 건 전부 원본에서 하고, 완성본은 보기만 해요.</li>
+    <li><b>B</b>: 글자를 드래그하고 누르면 굵게, 한 번 더 누르면 풀려요(Ctrl+B도 돼요).</li>
+    <li><b>말풍선</b>: 줄을 누르거나 여러 줄을 드래그하고 누르면 말풍선이 되고, 한 번 더 누르면 풀려요. 붙여넣을 때 줄 전체가 [대괄호]인 줄은 알아서 말풍선이 돼요(대괄호는 빠져요).</li>
+    <li>완성본에서 말풍선을 누르면 <b>왼쪽으로 / 오른쪽으로</b> 버튼이 떠요. 바로 이어진 같은 방향 말풍선끼리 한 묶음이라 첫 말풍선에만 꼬리가 붙어요.</li>
     <li>위젯 달 문장 끝에 <b>[[1]]</b>처럼 적으면 원본 아래 위젯 칸이 생겨요. 캐릭터를 고르고 상태창을 복사한 그대로 붙여넣으면 완성본에 ♥ 각주가 달려요.</li>
-    <li>줄 전체를 <b>[대괄호]</b>로 감싸면 메시지 말풍선이 돼요. 바로 이어진 줄끼리는 한 묶음(첫 말풍선에만 꼬리). 완성본에서 말풍선을 누르면 왼쪽 ↔ 오른쪽이 바뀌어요.</li>
-    <li>완성본에서 볼드·오타·찾아 바꾸기를 바로 할 수 있어요. 다만 직접 고친 뒤에는 원본을 바꿔도 완성본이 자동으로 안 바뀌어요. 원본 기준으로 새로 만들려면 <b>다시 만들기</b>(직접 고친 건 사라져요).</li>
-    <li>다 됐으면 <b>HTML 코드 복사</b> → 티스토리 HTML 모드에 붙여넣기. 기본 모드에서 고치면 각주·말풍선이 깨지니 고칠 땐 <b>올린 글 고치기</b> 탭을 쓰세요.</li>
+    <li>이름 바꾸기 같은 건 <b>글자 바꾸기</b>, 빈 줄·공백 정리는 <b>정리 옵션</b>에서 해요.</li>
+    <li>다 됐으면 <b>HTML 코드 복사</b> → 티스토리 HTML 모드에 붙여넣기. 올린 뒤 고칠 땐 <b>올린 글 고치기</b> 탭을 쓰세요(기본 모드에서 고치면 각주·말풍선이 깨져요).</li>
   </ul>
   </section>
 
@@ -875,37 +889,171 @@ $('repAll').onclick = () => repApply(repRules);
 $('repUndo').onclick = () => { if (repPrev === null) return; $('src').value = repPrev; repPrev = null; $('repUndo').hidden = true; $('src').dispatchEvent(new Event('input')); toast('되돌렸어요'); };
 $('repAdd').onclick = () => { repRules.push({from: '', to: ''}); saveRep(); renderRep(); const ins = $('repRows').querySelectorAll('.rep-row input'); ins[ins.length - 2].focus(); };
 
-/* [대괄호] 메시지: 대괄호로 감싼 줄은 말풍선으로. 바로 붙은 줄끼리는 한 묶음(첫 말풍선에만 꼬리)
-   미리보기에서 말풍선 묶음을 누르면 왼쪽 ↔ 오른쪽 */
-const MSG_RE = /^\[(?!\[)([^\]]+)\]$/;   // [[1]] 각주 표시가 붙은 줄은 말풍선으로 안 바꿈
-const msgSide = {};   // 묶음 번호 → 'right' (없으면 왼쪽)
-function msgGroup(texts, side, gi, forPreview){
-  const R = side === 'right';
+/* [대괄호] 말풍선: 줄 전체를 [ ]로 감싸면 말풍선, 앞에 > 를 붙이면( >[텍스트] ) 오른쪽 말풍선
+   바로 이어진 같은 방향 줄끼리 한 묶음 → 첫 말풍선에만 꼬리 / **글자** 는 굵게 */
+const MSG_RE = /^(>\s*)?\[(?!\[)([^\]]+)\]$/;   // [[1]] 각주 표시가 붙은 줄은 말풍선으로 안 바꿈
+function inline(t){ return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'); }
+function msgGroup(items, R, forPreview, afterMsg){
   const tail = R ? '16px 4px 16px 16px' : '4px 16px 16px 16px';
-  const rows = texts.map((t, i) => {
-    const last = i === texts.length - 1;
-    return `<div style="margin: ${last ? '0' : '0 0 4px'};"><span style="display: inline-block; max-width: 75%; padding: 9px 14px; background: #f1f1f1; color: #1f1f1f; border-radius: ${i === 0 ? tail : '16px'}; text-align: justify; word-break: break-all;">${esc(t)}</span></div>`;
+  const rows = items.map((it, i) => {
+    const last = i === items.length - 1;
+    const pk = forPreview ? ` data-k="${it.k}"` : '';
+    return `<div style="margin: ${last ? '0' : '0 0 4px'};"><span${pk} style="display: inline-block; max-width: 75%; padding: 9px 14px; background: #f1f1f1; color: #1f1f1f; border-radius: ${i === 0 ? tail : '16px'}; text-align: justify; word-break: break-all;">${inline(it.t)}</span></div>`;
   }).join('\n');
-  const pv = forPreview ? ` data-msg="${gi}" title="누르면 ${R ? '왼쪽' : '오른쪽'}으로"` : '';
-  return `<div class="tb-msg"${pv} style="margin: 0; text-align: ${R ? 'right' : 'left'};">\n${rows}\n</div>`;
+  return `<div class="tb-msg" style="margin: ${afterMsg ? '8px 0 0' : '0'}; text-align: ${R ? 'right' : 'left'};">\n${rows}\n</div>`;   // 바로 앞이 다른 쪽 말풍선이면 8px 띄움
 }
 function buildHTML(lines, forPreview) {
   const size = $('size').value;
   const attr = size ? ` data-ke-size="${size}"` : '';
   const useMsg = $('msgOn') ? $('msgOn').checked : true;
-  const out = []; let gi = 0;
+  const out = []; let k = 0, prevMsg = false;
   for (let i = 0; i < lines.length; i++){
-    const l = lines[i], m = useMsg && l.trim().match(MSG_RE);
+    const m = useMsg && lines[i].trim().match(MSG_RE);
     if (m){
-      const texts = [m[1].trim()];
-      while (i + 1 < lines.length){ const n = lines[i + 1].trim().match(MSG_RE); if (!n) break; texts.push(n[1].trim()); i++; }
-      out.push(msgGroup(texts, msgSide[gi] || 'left', gi, forPreview)); gi++;
+      const R = !!m[1], items = [{t: m[2].trim(), k: k++}];
+      while (i + 1 < lines.length){
+        const n = lines[i + 1].trim().match(MSG_RE);
+        if (!n || !!n[1] !== R) break;          // 방향이 바뀌면 새 묶음
+        items.push({t: n[2].trim(), k: k++}); i++;
+      }
+      out.push(msgGroup(items, R, forPreview, prevMsg));
+      prevMsg = true;
       continue;
     }
-    out.push(l.trim() ? `<p${attr}>${esc(l)}</p>` : `<p${attr}>&nbsp;</p>`);
+    const l = lines[i];
+    prevMsg = false;
+    out.push(l.trim() ? `<p${attr}>${inline(l)}</p>` : `<p${attr}>&nbsp;</p>`);
   }
   return out.join('\n');
 }
+
+/* ---- 원본 칸: 보이는 건 꾸며진 글(굵게·말풍선), 속은 #src 에 [말풍선] / >[오른쪽] / **굵게** 글자로 ---- */
+const srcEd = $('srcEd');
+let fromEd = false;
+function edInline(t){ const h = esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'); return h || '<br>'; }
+function srcRender(){
+  const v = $('src').value.replace(/\r\n?/g, '\n');
+  if (!v){ srcEd.innerHTML = ''; return; }
+  srcEd.innerHTML = v.split('\n').map(l => {
+    const m = l.trim().match(MSG_RE);
+    if (m) return `<div class="mb"${m[1] ? ' data-side="r"' : ''}>${edInline(m[2].trim())}</div>`;
+    return `<div>${edInline(l)}</div>`;
+  }).join('');
+}
+function serInline(n){
+  if (n.nodeType === 3) return n.nodeValue.replace(/\u00a0/g, ' ');
+  if (n.nodeType !== 1) return '';
+  if (n.tagName === 'BR') return '\n';
+  let t = ''; n.childNodes.forEach(c => t += serInline(c));
+  const bold = /^(B|STRONG)$/.test(n.tagName) || (n.style && /^(bold|[6-9]00)$/.test(n.style.fontWeight));
+  if (bold && t.trim()) t = t.replace(/^(\s*)([\s\S]*?)(\s*)$/, (_, a, x, c) => x.split('\n').map(y => y ? '**' + y + '**' : y).join('\n').replace(/^/, a) + c);
+  if (/^(DIV|P|LI|H[1-6]|BLOCKQUOTE)$/.test(n.tagName)) t = t.replace(/\n$/, '');
+  return t;
+}
+function srcSer(){
+  const out = []; let cur = null;
+  const flush = () => { if (cur !== null){ out.push(...cur.split('\n')); cur = null; } };
+  srcEd.childNodes.forEach(n => {
+    if (n.nodeType === 1 && /^(DIV|P|LI|H[1-6]|BLOCKQUOTE)$/.test(n.tagName)){
+      flush();
+      const parts = serInline(n).split('\n');
+      if (n.classList.contains('mb')){
+        const R = n.dataset.side === 'r';
+        parts.forEach(p => out.push(p.trim() ? (R ? '>' : '') + '[' + p.trim() + ']' : ''));
+      } else out.push(...parts);
+    } else cur = (cur || '') + serInline(n);
+  });
+  flush();
+  return out.join('\n');
+}
+function srcSync(){
+  fromEd = true;
+  $('src').value = srcSer();
+  $('src').dispatchEvent(new Event('input'));
+  fromEd = false;
+}
+$('src').addEventListener('input', () => { if (!fromEd) srcRender(); });
+// 커서 위치 기억(몇 번째 줄, 몇 번째 글자) → 다시 그린 뒤 그 자리로
+function caretGet(){
+  const sel = getSelection(); if (!sel.rangeCount || !srcEd.contains(sel.focusNode)) return null;
+  let blk = sel.focusNode; while (blk && blk.parentNode !== srcEd) blk = blk.parentNode;
+  if (!blk) return null;
+  const r = document.createRange(); r.selectNodeContents(blk); r.setEnd(sel.focusNode, sel.focusOffset);
+  let line = 0; for (const c of srcEd.childNodes){ if (c === blk) break; line += (c.nodeType === 1 && c.tagName === 'DIV') ? 1 + (c.querySelectorAll('br').length > 1 ? c.querySelectorAll('br').length - 1 : 0) : 0; }
+  return {line, off: r.toString().length};
+}
+function caretSet(p){
+  if (!p) return;
+  const blk = srcEd.children[Math.min(p.line, srcEd.children.length - 1)]; if (!blk) return;
+  const w = document.createTreeWalker(blk, NodeFilter.SHOW_TEXT); let n, left = p.off, r = document.createRange();
+  r.setStart(blk, blk.childNodes.length);
+  while ((n = w.nextNode())){ if (left <= n.length){ r.setStart(n, left); break; } left -= n.length; }
+  r.collapse(true); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+}
+function srcNormalize(){   // 줄을 깔끔한 <div> 하나씩으로 다시 그림 ([대괄호] 줄은 말풍선으로)
+  const p = caretGet();
+  $('src').value = srcSer(); srcRender(); caretSet(p);
+}
+srcEd.addEventListener('paste', e => {
+  e.preventDefault();
+  const t = (e.clipboardData.getData('text/plain') || '').replace(/\r\n?/g, '\n');
+  document.execCommand('insertText', false, t);
+  const p = caretGet();
+  $('src').value = srcSer(); srcRender();
+  if (p){ const lines = t.split('\n'); caretSet({line: p.line, off: p.off}); }
+  srcSync();
+});
+srcEd.addEventListener('input', e => {
+  if (e.inputType === 'insertParagraph'){   // 말풍선 끝에서 엔터 → 새 줄은 보통 줄로
+    const sel = getSelection(); let blk = sel.focusNode; while (blk && blk.parentNode !== srcEd) blk = blk.parentNode;
+    if (blk && blk.nodeType === 1 && blk.classList.contains('mb') && !blk.textContent.trim()){ blk.classList.remove('mb'); delete blk.dataset.side; }
+  }
+  srcSync();
+});
+srcEd.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b'){ e.preventDefault(); $('srcBold').click(); }
+});
+const keepSel = e => e.preventDefault();   // 버튼 눌러도 원본에서 고른 글자가 안 풀리게
+$('srcBold').addEventListener('mousedown', keepSel);
+$('srcBold').onclick = () => {
+  const sel = getSelection();
+  if (!sel.rangeCount || sel.isCollapsed || !srcEd.contains(sel.anchorNode)) return toast('굵게 할 글자를 먼저 드래그해서 골라 주세요');
+  document.execCommand('styleWithCSS', false, false);
+  document.execCommand('bold');
+  srcSync();
+};
+$('srcMsg').addEventListener('mousedown', keepSel);
+$('srcMsg').onclick = () => {
+  const sel = getSelection();
+  if (!sel.rangeCount || !srcEd.contains(sel.anchorNode)) return toast('말풍선으로 만들 줄을 먼저 눌러 주세요(여러 줄은 드래그)');
+  // 줄 단위로 고르기 쉽게 먼저 정리
+  const r0 = sel.getRangeAt(0);
+  const a = (() => { const s = getSelection(); s.removeAllRanges(); s.addRange(r0); return caretGet(); })();
+  const r1 = r0.cloneRange(); r1.collapse(true); sel.removeAllRanges(); sel.addRange(r1); const st = caretGet();
+  const r2 = r0.cloneRange(); r2.collapse(false); sel.removeAllRanges(); sel.addRange(r2); const en = caretGet();
+  $('src').value = srcSer(); srcRender();
+  const blks = [...srcEd.children].slice(st.line, en.line + 1).filter(b => b.textContent.trim() && !/\[\[\d+\]\]/.test(b.textContent));
+  if (!blks.length){ caretSet(a); return toast('글자가 있는 줄을 골라 주세요'); }
+  const all = blks.every(b => b.classList.contains('mb'));
+  blks.forEach(b => { if (all){ b.classList.remove('mb'); delete b.dataset.side; } else b.classList.add('mb'); });
+  caretSet(en);
+  srcSync();
+};
+// k번째 말풍선 방향 바꾸기 (완성본에서 말풍선 눌렀을 때)
+function flipMsg(k){
+  $('src').value = srcSer(); srcRender();
+  const b = [...srcEd.querySelectorAll('.mb')].filter(x => x.textContent.trim())[k];
+  if (!b) return;
+  if (b.dataset.side === 'r') delete b.dataset.side; else b.dataset.side = 'r';
+  srcSync();
+}
+$('msgAllL').onclick = () => {
+  const rs = srcEd.querySelectorAll('.mb[data-side="r"]');
+  if (!rs.length) return;
+  rs.forEach(b => delete b.dataset.side);
+  srcSync();
+};
+
 function update() {
   const raw = $('src').value;
   const lines = getLines();
@@ -961,14 +1109,7 @@ $('copyCode').onclick = () => {
   if (!$('code').value) return toast('코드가 없어요');
   copy(null, $('code').value);
 };
-$('clear').onclick = () => { $('src').value = ''; update(); $('src').focus(); };
-$('preview').addEventListener('click', e => {
-  const g = e.target.closest('[data-msg]'); if (!g) return;
-  const k = g.dataset.msg;
-  if (msgSide[k] === 'right') delete msgSide[k]; else msgSide[k] = 'right';
-  update();
-});
-$('msgAllL').onclick = () => { for (const k in msgSide) delete msgSide[k]; update(); };
+$('clear').onclick = () => { $('src').value = ''; srcRender(); update(); srcEd.focus(); };
 
 
 update();
@@ -1613,16 +1754,14 @@ slotsEl.addEventListener('change', saveFn);
 
 renderSlots();
 
-/* ---------- 새 글: 원본 → 정리 → 각주 → 고치기 화면 ---------- */
-const NW = createEditor('nw', {
-  onEdit(){ NW.say('직접 고친 내용이 있어서 원본·위젯을 바꿔도 완성본은 그대로예요. 원본 기준으로 새로 만들려면 다시 만들기(직접 고친 건 사라져요).', ''); },
-  onFlip(k, side){ if (side === 'right') msgSide[k] = 'right'; else delete msgSide[k]; }
-});
+/* ---------- 새 글: 원본 → 정리 → 각주 → 완성본(보기 전용) ---------- */
+const nwFrame = $('nwFrame'), nwMsgEl = $('nwMsg');
+const nwSay = (t, cls) => { nwMsgEl.className = 'fn-msg ed-msg' + (cls ? ' ' + cls : ''); nwMsgEl.textContent = t; };
 let nwTimer, nwErrs = [];
-function nwBuild(){
+function nwBuild(forPreview){
   const lines = getLines();
   if (!lines.length) return '';
-  let post = buildHTML(lines);
+  let post = buildHTML(lines, forPreview);
   postEl.value = post;          // 위젯 칸 만들기용 (숨은 칸)
   renderSlots(); saveSlots();
   nwErrs = [];
@@ -1634,28 +1773,68 @@ function nwBuild(){
   }
   return '<style>\n' + STYLE + '</style>\n' + wrapBody(post);
 }
-function nwRefresh(force){
+const NW_HEAD = '<!DOCTYPE html><meta charset="utf-8"><style>'
+  + 'html{scrollbar-width:thin;scrollbar-color:#ccc transparent}'
+  + 'body{margin:0;padding:14px 16px 60px;font:14px/1.75 -apple-system,"Apple SD Gothic Neo","Pretendard","Malgun Gothic",sans-serif;color:#111;word-break:keep-all;overflow-wrap:break-word}'
+  + 'p{margin:0;min-height:1.75em} b,strong{font-weight:700} .tb-msg{position:relative}'
+  + '[data-k]{cursor:pointer} [data-k]:hover,[data-k].on{box-shadow:0 0 0 1.5px #111}'
+  + '#tbPop{position:absolute;z-index:99;display:flex;gap:4px;padding:4px;background:#111;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.2)}'
+  + '#tbPop button{font:600 12px/1 -apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;height:28px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:#fff;cursor:pointer;white-space:nowrap}'
+  + '#tbPop button:hover{background:#333}'
+  + '</style><body>';
+function nwShow(h){
+  const y = (!nwFrame.hidden && nwFrame.contentWindow) ? nwFrame.contentWindow.scrollY : 0;
+  nwFrame.hidden = false;
+  nwFrame.onload = () => {
+    const d = nwFrame.contentDocument, w = nwFrame.contentWindow;
+    let pop = null;
+    const close = () => { if (pop){ pop.remove(); pop = null; } d.querySelectorAll('[data-k].on').forEach(e => e.classList.remove('on')); };
+    d.addEventListener('click', e => {
+      if (pop && pop.contains(e.target)) return;
+      const sp = e.target.closest && e.target.closest('[data-k]');
+      close();
+      if (!sp) return;
+      // 말풍선 하나 눌렀을 때 → 그 말풍선 아래에 방향 바꾸기 버튼
+      sp.classList.add('on');
+      const k = +sp.dataset.k, R = sp.closest('.tb-msg').style.textAlign === 'right';
+      pop = d.createElement('div'); pop.id = 'tbPop';
+      pop.innerHTML = `<button data-a="flip">${R ? '◀ 왼쪽으로' : '오른쪽으로 ▶'}</button>`;
+      d.body.appendChild(pop);
+      const r = sp.getBoundingClientRect();
+      const left = R ? r.right + w.scrollX - pop.offsetWidth : r.left + w.scrollX;
+      pop.style.left = Math.max(8, left) + 'px';
+      pop.style.top = (r.bottom + w.scrollY + 6) + 'px';
+      pop.querySelector('[data-a="flip"]').onclick = () => { close(); flipMsg(k); };
+    });
+    if (y) w.scrollTo(0, y);
+  };
+  nwFrame.srcdoc = NW_HEAD + h + '</body>';
+}
+function nwRefresh(now){
   clearTimeout(nwTimer);
   nwTimer = setTimeout(() => {
-    if (NW.isDirty() && !force) return;
-    const h = nwBuild();
-    if (!h){ postEl.value = ''; renderSlots(); NW.clear(); return; }
-    NW.load(h, true);
+    const h = nwBuild(true);
+    if (!h){ postEl.value = ''; renderSlots(); nwFrame.hidden = true; nwFrame.removeAttribute('srcdoc'); nwSay(''); return; }
+    nwShow(h);
     const all = markers(postEl.value);
     const left = all.filter(n => !(slotState[n] && slotState[n].text.trim()));
-    if (nwErrs.length) NW.say(nwErrs.join(' / '), 'err');
-    else if (left.length) NW.say('위젯 값을 아직 안 넣은 표시: ' + left.map(n => `[[${n}]]`).join(' '), '');
-    else NW.say(all.length ? `각주 ${all.length}개를 달았어요. ♥를 눌러 확인해 보세요.` : '', 'ok');
-  }, force ? 0 : 350);
+    if (nwErrs.length) nwSay(nwErrs.join(' / '), 'err');
+    else if (left.length) nwSay('위젯 값을 아직 안 넣은 표시: ' + left.map(n => `[[${n}]]`).join(' '), '');
+    else nwSay(all.length ? `각주 ${all.length}개를 달았어요. ♥를 눌러 확인해 보세요.` : '', 'ok');
+  }, now ? 0 : 300);
 }
 window.nwRefresh = nwRefresh;
 slotsEl.addEventListener('input', () => nwRefresh());
 slotsEl.addEventListener('change', () => nwRefresh());
-$('nwRebuild').onclick = () => nwRefresh(true);
-$('nwCopy').onclick = () => NW.copyOut(d => {
-  const left = (d.body.textContent.match(/\[\[\d+\]\]/g) || []);
-  return left.length ? `위젯 값을 안 넣은 ${left.join(' ')} 표시가 남아 있어요` : '';
-});
+$('nwCopy').onclick = () => {
+  const h = nwBuild(false);
+  if (!h) return nwSay('원본을 먼저 붙여넣어 주세요', 'err');
+  if (nwErrs.length) return nwSay(nwErrs.join(' / '), 'err');
+  const left = markers(postEl.value).filter(n => !(slotState[n] && slotState[n].text.trim()));
+  if (left.length) return nwSay('위젯 값을 안 넣은 표시가 있어요: ' + left.map(n => `[[${n}]]`).join(' '), 'err');
+  copy(null, h);
+  nwSay('HTML 코드를 복사했어요. 티스토리 HTML 모드에 붙여넣으세요.', 'ok');
+};
 nwRefresh(true);
 
 /* ---------- 위젯 업데이트: 예전 버전 글 → 지금 버전 ---------- */
@@ -1804,7 +1983,7 @@ renderRep(); update();
     const d = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (d) {
       ids.forEach(id => { const e = $(id); if (!(id in d)) return; if (e.type === 'checkbox') e.checked = d[id]; else e.value = d[id]; });
-      update();
+      srcRender(); update();
     }
   } catch (_) {}
   let t;
