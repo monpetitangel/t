@@ -1387,6 +1387,7 @@ $('fnMake').onclick = () => {
   try{
     saveSlots();
     let post = postEl.value.replace(/^\s*<style>[\s\S]*?<\/style>\s*/, '');
+    post = plainToHtml(post);
     const nums = markers(post);
     if (!nums.length) stop('본문에 [[1]] 같은 표시가 없어요');
     for (const n of nums){
@@ -1475,6 +1476,14 @@ function rebuild(w){
 }
 
 // <div ...>를 연 자리에서 짝이 맞는 </div> 끝 위치
+function plainToHtml(post){
+  // HTML이 아니라 그냥 글(백업 탭 결과, 메모장 글 등)을 붙여넣었으면 줄마다 <p> 문단으로 바꿔 줌
+  // 티스토리 HTML 모드 글(<p>·<div>가 들어 있음)은 그대로 둠
+  if (/<(p|div|h[1-6]|ul|ol|blockquote)[\s>]/i.test(post)) return post;
+  const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return post.replace(/\r\n?/g, '\n').replace(/^\n+|\n+$/g, '').split('\n')
+    .map(l => l.trim() === '' ? '<p data-ke-size="size16">&nbsp;</p>' : '<p data-ke-size="size16">' + esc(l) + '</p>').join('\n');
+}
 function wrapBody(post){
   // 글 본문 전체를 fn-body로 한 번만 감쌈 (이미 감싸져 있으면 그대로)
   post = post.trim();
