@@ -180,6 +180,59 @@
   .ed-foot > span { flex: 0 0 auto; }
   .out-panel { margin-top: 20px; }
   @media (max-width: 520px) { .ed-bar { flex-wrap: wrap; } .ed-bar input[type=text] { flex-basis: 40%; } .ed-wrap.ed-tall { height: 560px; } }
+
+
+  /* ===== 새 글 배치 + 다듬은 모양 (흰 바탕 · 무채색) ===== */
+  .wrap { max-width: 1240px; }
+  header { border-bottom: 1px solid #111; }
+  .panel { border-color: #e3e3e3; border-radius: 10px; overflow: hidden; background: #fff; }
+  .panel-head { background: #fff; border-bottom-color: #ececec; height: 46px; padding: 0 12px 0 16px; }
+  .panel-foot { border-top-color: #ececec; padding: 7px 16px; }
+  button { border-radius: 6px; border-color: #d4d4d4; height: 30px; padding: 0 12px; }
+  button.main { border-color: #111; }
+  button.ghost { border-color: #e1e1e1; }
+  button.sm { height: 26px; padding: 0 9px; font-size: 12px; }
+  .ed-bar button, .rep-row button { height: 28px; padding: 0 10px; }
+  .ed-bold { width: 28px; }
+  select, .rep-row input, .ed-bar input[type=text] { height: 30px; border-color: #dcdcdc; border-radius: 6px; padding: 0 9px; }
+  select:focus, .rep-row input:focus, .ed-bar input[type=text]:focus { border-color: #111; outline: none; }
+  .ed-bar { border-bottom-color: #ececec; }
+  .ed-bar .sep { background: #ececec; }
+  .help { border-top: 1px solid #ececec; padding-top: 14px; line-height: 1.8; }
+  .toast { border-radius: 6px; }
+
+  /* 새 글: 왼쪽(원본·위젯) | 오른쪽(완성본, 화면 따라 붙어 있음) */
+  .nw { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; align-items: start; }
+  .nw-left { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .nw-right { position: sticky; top: 16px; }
+  #tab-backup #src { height: 340px; }
+  #tab-backup .slots { height: 300px; }
+  #tab-backup .ed-wrap.ed-tall { height: calc(100vh - 140px); min-height: 520px; max-height: 790px; }
+  #tab-backup .help { margin-top: 18px; }
+  @media (max-width: 900px) {
+    .nw { grid-template-columns: 1fr; }
+    .nw-right { position: static; }
+    #tab-backup .ed-wrap.ed-tall { height: 560px; }
+  }
+
+  /* 원본 칸 안에서 펼치는 옵션 서랍 */
+  .tog[aria-pressed="true"] { background: #111; border-color: #111; color: #fff; }
+  .tog .badge:not(:empty) { margin-left: 5px; display: inline-block; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #111; color: #fff; font-size: 10.5px; line-height: 16px; text-align: center; }
+  .tog[aria-pressed="true"] .badge:not(:empty) { background: #fff; color: #111; }
+  .drawer { border-bottom: 1px solid #ececec; background: #fafafa; padding: 12px 16px; }
+  .drawer .frow { display: grid; grid-template-columns: 76px 1fr; align-items: center; gap: 10px; min-height: 34px; }
+  .drawer .flabel { font-size: 12px; color: #888; }
+  .drawer select { width: 100%; max-width: 240px; background: #fff; }
+  .drawer .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 4px 0; }
+  .drawer .chk { font-size: 13px; }
+  .drawer.rep { margin: 0; border-left: 0; border-right: 0; border-top: 0; border-radius: 0; }
+  .rep-btns { display: flex; gap: 6px; }
+  .rep-row input { background: #fff; }
+  .slot-tag { border-radius: 6px; }
+  .slot select { height: 30px; }
+  .slot textarea { border-radius: 6px; border-color: #dcdcdc; }
+  .slot textarea:focus { border-color: #111; }
+  @media (max-width: 520px) { #tab-backup #src { height: 280px; } #tab-backup .slots { height: auto; max-height: 360px; } }
 </style>
 </head>
 <body>
@@ -194,98 +247,113 @@
 
   <section id="tab-backup">
 
-  <div class="toolbar">
-    <div class="group">
-      <span class="label">빈 줄</span>
-      <select id="blank">
-        <option value="keep">그대로</option>
-        <option value="one" selected>여러 개면 1개로</option>
-        <option value="none">전부 없애기</option>
-        <option value="add">문단마다 1개씩</option>
-      </select>
-    </div>
-    <div class="group">
-      <span class="label">글자 크기</span>
-      <select id="size">
-        <option value="size16" selected>본문1 (기본)</option>
-        <option value="size18">본문2</option>
-        <option value="size14">본문3</option>
-        <option value="">지정 안 함</option>
-      </select>
-    </div>
-    <div class="group">
-      <span class="label">이름 | "대사"</span>
-      <select id="speaker">
-        <option value="strip" selected>이름·따옴표 지우기</option>
-        <option value="line">그 줄 통째로 지우기</option>
-        <option value="keep">그대로</option>
-      </select>
-    </div>
-    <label class="chk"><input type="checkbox" id="trim" checked>앞뒤 공백 지우기</label>
-    <label class="chk"><input type="checkbox" id="spaces" checked>연속 공백 1칸</label>
-    <label class="chk"><input type="checkbox" id="invis" checked>숨은 특수문자 지우기</label>
-    <label class="chk"><input type="checkbox" id="lineno">줄 앞 번호 지우기</label>
-    <label class="chk"><input type="checkbox" id="msgOn" checked>[대괄호] 메시지로</label>
-    <button class="ghost" id="msgAllL" title="말풍선을 전부 왼쪽으로">말풍선 전부 왼쪽</button>
-  </div>
+  <div class="nw">
+    <div class="nw-left">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>원본</h2>
+          <div class="btns">
+            <button class="ghost tog" id="togOpt" aria-pressed="false">정리 옵션</button>
+            <button class="ghost tog" id="togRep" aria-pressed="false">글자 바꾸기<span class="badge" id="repBadge"></span></button>
+            <button class="ghost" id="clear">비우기</button>
+          </div>
+        </div>
 
-  <div class="rep">
-    <div class="rep-head">
-      <span class="label">글자 바꾸기 (원본에서 바꿔요, 목록은 새로고침해도 남아요)</span>
-      <span style="display:flex;gap:6px;">
-        <button class="ghost" id="repAdd">+ 추가</button>
-        <button class="ghost" id="repUndo" hidden>되돌리기</button>
-        <button id="repAll">전부 바꾸기</button>
-      </span>
-    </div>
-    <div class="rep-rows" id="repRows"></div>
-  </div>
+        <div class="drawer" id="drawOpt" hidden>
+          <div class="frow">
+            <span class="flabel">빈 줄</span>
+            <select id="blank">
+              <option value="keep">그대로</option>
+              <option value="one" selected>여러 개면 1개로</option>
+              <option value="none">전부 없애기</option>
+              <option value="add">문단마다 1개씩</option>
+            </select>
+          </div>
+          <div class="frow">
+            <span class="flabel">글자 크기</span>
+            <select id="size">
+              <option value="size16" selected>본문1 (기본)</option>
+              <option value="size18">본문2</option>
+              <option value="size14">본문3</option>
+              <option value="">지정 안 함</option>
+            </select>
+          </div>
+          <div class="frow">
+            <span class="flabel">이름 | "대사"</span>
+            <select id="speaker">
+              <option value="strip" selected>이름·따옴표 지우기</option>
+              <option value="line">그 줄 통째로 지우기</option>
+              <option value="keep">그대로</option>
+            </select>
+          </div>
+          <div class="frow">
+            <span class="flabel">정리</span>
+            <div class="chips">
+              <label class="chk"><input type="checkbox" id="trim" checked>앞뒤 공백</label>
+              <label class="chk"><input type="checkbox" id="spaces" checked>연속 공백 1칸</label>
+              <label class="chk"><input type="checkbox" id="invis" checked>숨은 특수문자</label>
+              <label class="chk"><input type="checkbox" id="lineno">줄 앞 번호</label>
+            </div>
+          </div>
+          <div class="frow">
+            <span class="flabel">말풍선</span>
+            <div class="chips">
+              <label class="chk"><input type="checkbox" id="msgOn" checked>[대괄호] 줄을 말풍선으로</label>
+              <button class="ghost sm" id="msgAllL" title="말풍선을 전부 왼쪽으로">전부 왼쪽</button>
+            </div>
+          </div>
+        </div>
 
-  <div class="grid">
-    <section class="panel">
+        <div class="drawer rep" id="drawRep" hidden>
+          <div class="rep-head">
+            <span class="label">원본에서 바꿔요 · 목록은 새로고침해도 남아요</span>
+            <span class="rep-btns">
+              <button class="ghost sm" id="repAdd">+ 추가</button>
+              <button class="ghost sm" id="repUndo" hidden>되돌리기</button>
+              <button class="sm" id="repAll">전부 바꾸기</button>
+            </span>
+          </div>
+          <div class="rep-rows" id="repRows"></div>
+        </div>
+
+        <textarea id="src" placeholder="여기에 붙여넣으세요.&#10;위젯 달 문장 끝에 [[1]], 말풍선은 줄 전체를 [대괄호]로."></textarea>
+        <div class="panel-foot"><span>위젯 달 문장 끝에 [[1]], [[2]] …</span><span id="srcStat"></span></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>위젯</h2>
+        </div>
+        <div class="slots" id="fnSlots"></div>
+        <div class="panel-foot"><span>캐릭터 고르고 상태창 복사한 그대로 붙여넣기</span><span></span></div>
+      </section>
+    </div>
+
+    <section class="panel nw-right">
       <div class="panel-head">
-        <h2>원본</h2>
+        <h2>완성본</h2>
         <div class="btns">
-          <button class="ghost" id="clear">비우기</button>
+          <button class="ghost" id="nwRebuild" title="원본·위젯 기준으로 새로 만들기 (여기서 직접 고친 건 사라져요)">다시 만들기</button>
+          <button class="main" id="nwCopy">HTML 코드 복사</button>
         </div>
       </div>
-      <textarea id="src" placeholder="여기에 붙여넣으세요. 위젯 달 문장 끝에 [[1]], 말풍선은 [대괄호]로."></textarea>
-      <div class="panel-foot"><span>위젯 달 문장 끝에 [[1]], [[2]] …</span><span id="srcStat"></span></div>
-    </section>
-
-    <section class="panel">
-      <div class="panel-head">
-        <h2>위젯</h2>
+      <div class="ed-wrap ed-tall">
+        <div class="ed-bar">
+          <button class="ed-bold" id="nwBold" title="고른 글자 볼드 / 볼드 풀기">B</button>
+          <span class="sep"></span>
+          <input type="text" id="nwFind" placeholder="찾을 글자">
+          <input type="text" id="nwRep" placeholder="바꿀 글자">
+          <label title="낙서·속마음 같은 위젯 안 글자도 바꾸기"><input type="checkbox" id="nwInW">위젯 안도</label>
+          <span class="ed-stat" id="nwStat"></span>
+          <button id="nwRepAll">바꾸기</button>
+          <button id="nwUndo" class="ghost" title="방금 한 바꾸기 되돌리기">↶</button>
+        </div>
+        <iframe class="ed-frame" id="nwFrame" title="완성본 고치기" hidden></iframe>
+        <p class="ed-empty">원본을 붙여넣으면 여기에 완성본이 나와요.</p>
       </div>
-      <div class="slots" id="fnSlots"></div>
-      <div class="panel-foot"><span>캐릭터 고르고 상태창 복사한 그대로 붙여넣기</span><span></span></div>
+      <div class="panel-foot ed-foot"><p class="fn-msg ed-msg" id="nwMsg"></p><span id="stat"></span></div>
     </section>
   </div>
-
-  <section class="panel out-panel">
-    <div class="panel-head">
-      <h2>완성본</h2>
-      <div class="btns">
-        <button class="ghost" id="nwRebuild" title="원본·위젯 기준으로 새로 만들기 (여기서 직접 고친 건 사라져요)">다시 만들기</button>
-        <button class="main" id="nwCopy">HTML 코드 복사</button>
-      </div>
-    </div>
-    <div class="ed-wrap ed-tall">
-      <div class="ed-bar">
-        <button class="ed-bold" id="nwBold" title="고른 글자 볼드 / 볼드 풀기">B</button>
-        <span class="sep"></span>
-        <input type="text" id="nwFind" placeholder="찾을 글자">
-        <input type="text" id="nwRep" placeholder="바꿀 글자">
-        <label title="낙서·속마음 같은 위젯 안 글자도 바꾸기"><input type="checkbox" id="nwInW">위젯 안도</label>
-        <span class="ed-stat" id="nwStat"></span>
-        <button id="nwRepAll">모두 바꾸기</button>
-        <button id="nwUndo" class="ghost" title="방금 한 모두 바꾸기 되돌리기">↶</button>
-      </div>
-      <iframe class="ed-frame" id="nwFrame" title="완성본 고치기" hidden></iframe>
-      <p class="ed-empty">원본을 붙여넣으면 여기에 완성본이 나와요.</p>
-    </div>
-    <div class="panel-foot ed-foot"><p class="fn-msg ed-msg" id="nwMsg"></p><span id="stat"></span></div>
-  </section>
 
   <div hidden>
     <div class="preview" id="preview"></div>
@@ -294,8 +362,8 @@
   </div>
 
   <ul class="help">
-    <li>원본을 붙여넣으면 위 옵션대로 정리돼서 아래 <b>완성본</b>에 바로 나와요. HTML 모드 글이 아니라 그냥 글을 붙여넣으면 돼요.</li>
-    <li>위젯 달 문장 끝에 <b>[[1]]</b>처럼 적으면 오른쪽에 위젯 칸이 생겨요. 캐릭터를 고르고 상태창을 복사한 그대로 붙여넣으면 완성본에 ♥ 각주가 달려요.</li>
+    <li>원본을 붙여넣으면 정리돼서 오른쪽 <b>완성본</b>에 바로 나와요. HTML 모드 글이 아니라 그냥 글을 붙여넣으면 돼요. 정리 방식은 원본 칸 위 <b>정리 옵션</b>, 이름 바꾸기 같은 건 <b>글자 바꾸기</b>에서 정해요.</li>
+    <li>위젯 달 문장 끝에 <b>[[1]]</b>처럼 적으면 원본 아래 위젯 칸이 생겨요. 캐릭터를 고르고 상태창을 복사한 그대로 붙여넣으면 완성본에 ♥ 각주가 달려요.</li>
     <li>줄 전체를 <b>[대괄호]</b>로 감싸면 메시지 말풍선이 돼요. 바로 이어진 줄끼리는 한 묶음(첫 말풍선에만 꼬리). 완성본에서 말풍선을 누르면 왼쪽 ↔ 오른쪽이 바뀌어요.</li>
     <li>완성본에서 볼드·오타·찾아 바꾸기를 바로 할 수 있어요. 다만 직접 고친 뒤에는 원본을 바꿔도 완성본이 자동으로 안 바뀌어요. 원본 기준으로 새로 만들려면 <b>다시 만들기</b>(직접 고친 건 사라져요).</li>
     <li>다 됐으면 <b>HTML 코드 복사</b> → 티스토리 HTML 모드에 붙여넣기. 기본 모드에서 고치면 각주·말풍선이 깨지니 고칠 땐 <b>올린 글 고치기</b> 탭을 쓰세요.</li>
@@ -904,6 +972,19 @@ $('msgAllL').onclick = () => { for (const k in msgSide) delete msgSide[k]; updat
 
 
 update();
+
+/* 원본 칸 서랍(정리 옵션·글자 바꾸기) 여닫기 — 열림 상태는 이 브라우저에 기억 */
+(() => {
+  const KEY = 'tb-drawers-v1';
+  let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (_) {}
+  [['togOpt','drawOpt'],['togRep','drawRep']].forEach(([b, d]) => {
+    const set = on => { $(d).hidden = !on; $(b).setAttribute('aria-pressed', on ? 'true' : 'false'); };
+    set(!!st[d]);
+    $(b).onclick = () => { const on = $(d).hidden; set(on); st[d] = on; try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (_) {} };
+  });
+  const badge = () => { $('repBadge').textContent = repRules.filter(r => r.from).length || ''; };
+  badge(); $('repRows').addEventListener('input', badge); $('repAdd').addEventListener('click', () => setTimeout(badge)); $('repRows').addEventListener('click', () => setTimeout(badge));
+})();
 </script>
 <script>
 /* ---------- 상단 탭 ---------- */
