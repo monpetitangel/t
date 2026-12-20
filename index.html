@@ -71,6 +71,8 @@
   .preview { height: 520px; overflow: auto; padding: 14px 16px; line-height: 1.75; }
   .preview p { margin: 0; min-height: 1.75em; }
   .preview .empty { color: #bbb; }
+  .preview [data-msg] { cursor: pointer; }
+  .preview [data-msg]:hover span { outline: 1px dashed #bbb; outline-offset: 2px; }
 
   .panel-foot {
     border-top: 1px solid #ddd; padding: 6px 12px; font-size: 12px; color: #888;
@@ -144,6 +146,8 @@
   .slot textarea { height: 150px; border: 1px solid #ddd; padding: 10px 12px; font-size: 13px; line-height: 1.6; }
   .slot textarea:focus { border-color: #111; }
   .out-panel { margin-top: 20px; }
+  button, .tabs button { white-space: nowrap; }
+  @media (max-width: 520px) { #tabSub { display: none; } .slots { height: 300px; } }
   #tab-up .out-panel:has(.fn-msg:empty):has(iframe[hidden]) { display: none; }
   #upMsg { border-top: 0; }
   #upMsg + iframe { border-top: 1px solid #ddd; }
@@ -153,8 +157,9 @@
   .fn-msg.err { background: #111; color: #fff; }
   .fn-msg.ok { color: #666; }
   #upPreview, #fnPreview { display: block; width: 100%; height: 520px; border: 0; border-top: 1px solid #ddd; background: #fff; }
-  /* 글 수정 탭 */
+  /* 글 고치는 화면 (새 글 완성본 · 올린 글 고치기) */
   .ed-wrap { height: 520px; display: flex; flex-direction: column; }
+  .ed-wrap.ed-tall { height: 640px; }
   .ed-bar { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid #ddd; }
   .ed-bar input[type=text] { flex: 1 1 0; min-width: 0; font: inherit; font-size: 13px; padding: 5px 8px; border: 1px solid #ccc; border-radius: 0; outline: none; background: #fff; color: #111; }
   .ed-bar input[type=text]:focus { border-color: #111; }
@@ -162,30 +167,29 @@
   .ed-bar label { display: flex; align-items: center; gap: 4px; font-size: 12px; color: #666; white-space: nowrap; cursor: pointer; }
   .ed-bar label input { margin: 0; }
   .ed-bar .sep { flex: 0 0 1px; align-self: stretch; margin: 2px 2px; background: #e2e2e2; }
-  #edBold { font-weight: 800; width: 28px; padding-left: 0; padding-right: 0; }
-  #edStat { min-width: 2.6em; text-align: right; font-size: 12px; color: #888; font-variant-numeric: tabular-nums; }
-  #edFrame { display: block; flex: 1 1 auto; width: 100%; min-height: 0; border: 0; background: #fff; }
+  .ed-bold { font-weight: 800; width: 28px; padding-left: 0 !important; padding-right: 0 !important; }
+  .ed-stat { min-width: 2.6em; text-align: right; font-size: 12px; color: #888; font-variant-numeric: tabular-nums; }
+  .ed-frame { display: block; flex: 1 1 auto; width: 100%; min-height: 0; border: 0; background: #fff; }
   .ed-empty { flex: 1 1 auto; margin: 0; padding: 14px 16px; color: #bbb; }
-  #edFrame:not([hidden]) + .ed-empty { display: none; }
-  #edMsg { flex: 1; min-width: 0; margin: 0; padding: 0; border: 0; background: none; color: #888; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #edMsg.err { background: none; color: #c0392b; }
-  #edMsg.ok { color: #666; }
-  #edMsg:empty { display: block; }
-  #tab-ed .panel-foot { gap: 12px; }
-  #tab-ed .panel-foot > span { flex: 0 0 auto; }
-  @media (max-width: 520px) { .ed-bar { flex-wrap: wrap; } .ed-bar input[type=text] { flex-basis: 40%; } }
+  .ed-frame:not([hidden]) + .ed-empty { display: none; }
+  .ed-msg { flex: 1; min-width: 0; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; color: #888; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ed-msg.err { color: #c0392b; }
+  .ed-msg.ok { color: #666; }
+  .ed-msg:empty { display: block; }
+  .ed-foot { gap: 12px; }
+  .ed-foot > span { flex: 0 0 auto; }
+  .out-panel { margin-top: 20px; }
+  @media (max-width: 520px) { .ed-bar { flex-wrap: wrap; } .ed-bar input[type=text] { flex-basis: 40%; } .ed-wrap.ed-tall { height: 560px; } }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <nav class="tabs">
-      <button class="on" data-tab="backup">티스토리 백업</button>
-      <button data-tab="fn">각주 위젯</button>
-      <button data-tab="up">위젯 업데이트</button>
-      <button data-tab="ed">글 수정</button>
+      <button class="on" data-tab="backup">새 글</button>
+      <button data-tab="ed">올린 글 고치기</button>
     </nav>
-    <span id="tabSub">서식·색·배경 없이 글자만</span>
+    <span id="tabSub">원본 정리 → 각주 → 고치기 → HTML 복사</span>
   </header>
 
   <section id="tab-backup">
@@ -221,6 +225,8 @@
     <label class="chk"><input type="checkbox" id="spaces" checked>연속 공백 1칸</label>
     <label class="chk"><input type="checkbox" id="invis" checked>숨은 특수문자 지우기</label>
     <label class="chk"><input type="checkbox" id="lineno">줄 앞 번호 지우기</label>
+    <label class="chk"><input type="checkbox" id="msgOn" checked>[대괄호] 메시지로</label>
+    <button class="ghost" id="msgAllL" title="말풍선을 전부 왼쪽으로">말풍선 전부 왼쪽</button>
   </div>
 
   <div class="rep">
@@ -243,35 +249,56 @@
           <button class="ghost" id="clear">비우기</button>
         </div>
       </div>
-      <textarea id="src" placeholder="여기에 붙여넣으세요."></textarea>
-      <div class="panel-foot"><span>붙여넣는 순간 서식은 사라져요</span><span id="srcStat"></span></div>
+      <textarea id="src" placeholder="여기에 붙여넣으세요. 위젯 달 문장 끝에 [[1]], 말풍선은 [대괄호]로."></textarea>
+      <div class="panel-foot"><span>위젯 달 문장 끝에 [[1]], [[2]] …</span><span id="srcStat"></span></div>
     </section>
 
     <section class="panel">
       <div class="panel-head">
-        <h2>결과</h2>
-        <div class="btns">
-          <button id="copyPlain">텍스트만 복사</button>
-          <button class="main" id="copyRich">티스토리용 복사</button>
-        </div>
+        <h2>위젯</h2>
       </div>
-      <div class="preview" id="preview"></div>
-      <div class="panel-foot"><span>티스토리 기본 모드에 붙여넣기</span><span id="stat"></span></div>
+      <div class="slots" id="fnSlots"></div>
+      <div class="panel-foot"><span>캐릭터 고르고 상태창 복사한 그대로 붙여넣기</span><span></span></div>
     </section>
   </div>
 
-  <details>
-    <summary>HTML 모드용 코드</summary>
-    <div class="code-bar">
-      <span>티스토리 에디터를 HTML 모드로 바꾼 뒤 붙여넣기</span>
-      <button id="copyCode">코드 복사</button>
+  <section class="panel out-panel">
+    <div class="panel-head">
+      <h2>완성본</h2>
+      <div class="btns">
+        <button class="ghost" id="nwRebuild" title="원본·위젯 기준으로 새로 만들기 (여기서 직접 고친 건 사라져요)">다시 만들기</button>
+        <button class="main" id="nwCopy">HTML 코드 복사</button>
+      </div>
     </div>
+    <div class="ed-wrap ed-tall">
+      <div class="ed-bar">
+        <button class="ed-bold" id="nwBold" title="고른 글자 볼드 / 볼드 풀기">B</button>
+        <span class="sep"></span>
+        <input type="text" id="nwFind" placeholder="찾을 글자">
+        <input type="text" id="nwRep" placeholder="바꿀 글자">
+        <label title="낙서·속마음 같은 위젯 안 글자도 바꾸기"><input type="checkbox" id="nwInW">위젯 안도</label>
+        <span class="ed-stat" id="nwStat"></span>
+        <button id="nwRepAll">모두 바꾸기</button>
+        <button id="nwUndo" class="ghost" title="방금 한 모두 바꾸기 되돌리기">↶</button>
+      </div>
+      <iframe class="ed-frame" id="nwFrame" title="완성본 고치기" hidden></iframe>
+      <p class="ed-empty">원본을 붙여넣으면 여기에 완성본이 나와요.</p>
+    </div>
+    <div class="panel-foot ed-foot"><p class="fn-msg ed-msg" id="nwMsg"></p><span id="stat"></span></div>
+  </section>
+
+  <div hidden>
+    <div class="preview" id="preview"></div>
+    <button id="copyPlain"></button><button id="copyRich"></button><button id="copyCode"></button>
     <textarea id="code" readonly></textarea>
-  </details>
+  </div>
 
   <ul class="help">
-    <li>원본 칸에 붙여넣고 <b>티스토리용 복사</b>를 누른 뒤, 티스토리 에디터에 붙여넣으세요.</li>
-    <li>그래도 뭔가 남으면 HTML 모드용 코드를 쓰세요.</li>
+    <li>원본을 붙여넣으면 위 옵션대로 정리돼서 아래 <b>완성본</b>에 바로 나와요. HTML 모드 글이 아니라 그냥 글을 붙여넣으면 돼요.</li>
+    <li>위젯 달 문장 끝에 <b>[[1]]</b>처럼 적으면 오른쪽에 위젯 칸이 생겨요. 캐릭터를 고르고 상태창을 복사한 그대로 붙여넣으면 완성본에 ♥ 각주가 달려요.</li>
+    <li>줄 전체를 <b>[대괄호]</b>로 감싸면 메시지 말풍선이 돼요. 바로 이어진 줄끼리는 한 묶음(첫 말풍선에만 꼬리). 완성본에서 말풍선을 누르면 왼쪽 ↔ 오른쪽이 바뀌어요.</li>
+    <li>완성본에서 볼드·오타·찾아 바꾸기를 바로 할 수 있어요. 다만 직접 고친 뒤에는 원본을 바꿔도 완성본이 자동으로 안 바뀌어요. 원본 기준으로 새로 만들려면 <b>다시 만들기</b>(직접 고친 건 사라져요).</li>
+    <li>다 됐으면 <b>HTML 코드 복사</b> → 티스토리 HTML 모드에 붙여넣기. 기본 모드에서 고치면 각주·말풍선이 깨지니 고칠 땐 <b>올린 글 고치기</b> 탭을 쓰세요.</li>
   </ul>
   </section>
 
@@ -302,7 +329,6 @@
         <div class="panel-head">
           <h2>위젯</h2>
         </div>
-        <div class="slots" id="fnSlots"></div>
         <div class="panel-foot"><span>캐릭터 고르고 상태창 복사한 그대로 붙여넣기</span><span></span></div>
       </section>
     </div>
@@ -386,29 +412,29 @@
           <h2>고치기</h2>
           <div class="btns">
             <button class="ghost" id="edReset">처음으로</button>
-            <button class="main" id="edCopy">코드 복사</button>
+            <button class="main" id="edCopy">HTML 코드 복사</button>
           </div>
         </div>
         <div class="ed-wrap">
           <div class="ed-bar">
-            <button id="edBold" title="고른 글자 볼드 / 볼드 풀기">B</button>
+            <button class="ed-bold" id="edBold" title="고른 글자 볼드 / 볼드 풀기">B</button>
             <span class="sep"></span>
             <input type="text" id="edFind" placeholder="찾을 글자">
             <input type="text" id="edRep" placeholder="바꿀 글자">
             <label title="낙서·속마음 같은 위젯 안 글자도 바꾸기"><input type="checkbox" id="edInW">위젯 안도</label>
-            <span id="edStat"></span>
+            <span class="ed-stat" id="edStat"></span>
             <button id="edRepAll">모두 바꾸기</button>
             <button id="edUndo" class="ghost" title="방금 한 모두 바꾸기 되돌리기">↶</button>
           </div>
-          <iframe id="edFrame" title="글 고치기" hidden></iframe>
+          <iframe class="ed-frame" id="edFrame" title="글 고치기" hidden></iframe>
           <p class="ed-empty">왼쪽에 글을 붙여넣고 불러오기를 누르면 여기서 고칠 수 있어요.</p>
         </div>
-        <div class="panel-foot"><p class="fn-msg" id="edMsg"></p><span>티스토리 HTML 모드에 통째로 덮어쓰기</span></div>
+        <div class="panel-foot ed-foot"><p class="fn-msg ed-msg" id="edMsg"></p><span>티스토리 HTML 모드에 통째로 덮어쓰기</span></div>
       </section>
     </div>
 
     <ul class="help">
-      <li>각주까지 단 글을 티스토리 HTML 모드에서 전체 복사해 왼쪽에 붙여넣고 <b>불러오기</b>를 눌러요.</li>
+      <li>티스토리 HTML 모드에서 글 전체를 복사해 왼쪽에 붙여넣고 <b>불러오기</b>를 눌러요. 예전 버전 위젯은 불러올 때 자동으로 지금 버전이 되고, 스타일·양쪽 정렬도 최신으로 바뀌어요.</li>
       <li>오른쪽 화면에서 글자를 바로 고치면 돼요. 볼드는 글자를 드래그하고 <b>B</b>를 눌러요(한 번 더 누르면 풀려요). 글자 고친 건 Ctrl+Z로 되돌려요.</li>
       <li>♥와 위젯은 잠겨 있어서 지워지거나 서식이 들어가지 않아요. ♥를 누르면 위젯을 열어 볼 수 있어요.</li>
       <li>찾을 글자를 넣으면 글에서 노랗게 표시돼요. <b>모두 바꾸기</b>는 본문 글자만 바꾸고, 잘못 바꿨으면 <b>↶</b>로 되돌려요. 낙서·속마음 같은 위젯 안 글자까지 바꾸려면 <b>위젯 안도</b>에 체크해요. 서식이 중간에 걸친 글자(예: 일부만 볼드)는 못 찾아요.</li>
@@ -781,27 +807,51 @@ $('repAll').onclick = () => repApply(repRules);
 $('repUndo').onclick = () => { if (repPrev === null) return; $('src').value = repPrev; repPrev = null; $('repUndo').hidden = true; $('src').dispatchEvent(new Event('input')); toast('되돌렸어요'); };
 $('repAdd').onclick = () => { repRules.push({from: '', to: ''}); saveRep(); renderRep(); const ins = $('repRows').querySelectorAll('.rep-row input'); ins[ins.length - 2].focus(); };
 
-function buildHTML(lines) {
+/* [대괄호] 메시지: 대괄호로 감싼 줄은 말풍선으로. 바로 붙은 줄끼리는 한 묶음(첫 말풍선에만 꼬리)
+   미리보기에서 말풍선 묶음을 누르면 왼쪽 ↔ 오른쪽 */
+const MSG_RE = /^\[(?!\[)([^\]]+)\]$/;   // [[1]] 각주 표시가 붙은 줄은 말풍선으로 안 바꿈
+const msgSide = {};   // 묶음 번호 → 'right' (없으면 왼쪽)
+function msgGroup(texts, side, gi, forPreview){
+  const R = side === 'right';
+  const tail = R ? '16px 4px 16px 16px' : '4px 16px 16px 16px';
+  const rows = texts.map((t, i) => {
+    const last = i === texts.length - 1;
+    return `<div style="margin: ${last ? '0' : '0 0 4px'};"><span style="display: inline-block; max-width: 75%; padding: 9px 14px; background: #f1f1f1; color: #1f1f1f; border-radius: ${i === 0 ? tail : '16px'}; text-align: justify; word-break: break-all;">${esc(t)}</span></div>`;
+  }).join('\n');
+  const pv = forPreview ? ` data-msg="${gi}" title="누르면 ${R ? '왼쪽' : '오른쪽'}으로"` : '';
+  return `<div class="tb-msg"${pv} style="margin: 0; text-align: ${R ? 'right' : 'left'};">\n${rows}\n</div>`;
+}
+function buildHTML(lines, forPreview) {
   const size = $('size').value;
   const attr = size ? ` data-ke-size="${size}"` : '';
-  return lines.map(l => l.trim()
-    ? `<p${attr}>${esc(l)}</p>`
-    : `<p${attr}>&nbsp;</p>`).join('\n');
+  const useMsg = $('msgOn') ? $('msgOn').checked : true;
+  const out = []; let gi = 0;
+  for (let i = 0; i < lines.length; i++){
+    const l = lines[i], m = useMsg && l.trim().match(MSG_RE);
+    if (m){
+      const texts = [m[1].trim()];
+      while (i + 1 < lines.length){ const n = lines[i + 1].trim().match(MSG_RE); if (!n) break; texts.push(n[1].trim()); i++; }
+      out.push(msgGroup(texts, msgSide[gi] || 'left', gi, forPreview)); gi++;
+      continue;
+    }
+    out.push(l.trim() ? `<p${attr}>${esc(l)}</p>` : `<p${attr}>&nbsp;</p>`);
+  }
+  return out.join('\n');
 }
-
 function update() {
   const raw = $('src').value;
   const lines = getLines();
   const html = buildHTML(lines);
-  $('preview').innerHTML = html || '<p class="empty">결과가 여기에 나와요.</p>';
+  $('preview').innerHTML = buildHTML(lines, true) || '<p class="empty">결과가 여기에 나와요.</p>';
   $('code').value = html;
   if (typeof refreshRepCounts === 'function') refreshRepCounts();
+  if (window.nwRefresh) window.nwRefresh();
   $('srcStat').textContent = raw ? `${raw.length.toLocaleString()}자` : '';
   $('stat').textContent = lines.length
     ? `문단 ${lines.length}개 · ${lines.join('').length.toLocaleString()}자` : '';
 }
 
-['src','blank','size','speaker','trim','spaces','invis','lineno'].forEach(id => {
+['src','blank','size','speaker','trim','spaces','invis','lineno','msgOn'].forEach(id => {
   const e = $(id);
   e.addEventListener(e.tagName === 'TEXTAREA' ? 'input' : 'change', update);
 });
@@ -844,13 +894,21 @@ $('copyCode').onclick = () => {
   copy(null, $('code').value);
 };
 $('clear').onclick = () => { $('src').value = ''; update(); $('src').focus(); };
+$('preview').addEventListener('click', e => {
+  const g = e.target.closest('[data-msg]'); if (!g) return;
+  const k = g.dataset.msg;
+  if (msgSide[k] === 'right') delete msgSide[k]; else msgSide[k] = 'right';
+  update();
+});
+$('msgAllL').onclick = () => { for (const k in msgSide) delete msgSide[k]; update(); };
+
 
 update();
 </script>
 <script>
 /* ---------- 상단 탭 ---------- */
 (() => {
-  const subs = { backup: '서식·색·배경 없이 글자만', fn: '본문에 ♥ 각주 위젯 달기', up: '예전에 올린 글을 지금 버전 각주로', ed: '각주 단 글을 깨지지 않게 고치기' };
+  const subs = { backup: '원본 정리 → 각주 → 고치기 → HTML 복사', ed: '올린 글을 최신 버전으로 불러와 고치기' };
   const show = name => {
     if (!subs[name]) name = 'backup';
     document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
@@ -865,44 +923,58 @@ update();
   show(location.hash.slice(1));
 })();
 
-/* ---------- 글 수정 ---------- */
-(() => {
-  const ED_KEY = 'tb-ed-v1';
-  const frame = $('edFrame'), msg = $('edMsg'), src = $('edSrc');
-  let undo = [], base = '';
+/* ---------- 글 고치는 화면 (새 글·올린 글 고치기 둘 다 씀) ---------- */
+// p: 아이디 앞머리 ('nw' = 새 글, 'ed' = 올린 글 고치기)
+function createEditor(p, opt = {}){
+  const g = id => $(p + id);
+  const frame = g('Frame'), msg = g('Msg');
+  let undo = [], base = '', dirty = false;
   const marks = d => d.querySelectorAll('label.fn').length + '/' + d.querySelectorAll('.fn-pop').length;   // 하트 수/위젯 수
-  try { src.value = localStorage.getItem(ED_KEY) || ''; } catch (_) {}
-  const save = () => { try { localStorage.setItem(ED_KEY, src.value); } catch (_) {} };
-  src.addEventListener('input', save);
-  const say = (t, cls) => { msg.className = 'fn-msg' + (cls ? ' ' + cls : ''); msg.textContent = t; };
+  const say = (t, cls) => { msg.className = 'fn-msg ed-msg' + (cls ? ' ' + cls : ''); msg.textContent = t; };
   const doc = () => frame.hidden ? null : frame.contentDocument;
-  const lock = d => d.querySelectorAll('.fn-pop, label.fn').forEach(e => { e.setAttribute('contenteditable', 'false'); e.setAttribute('data-ed-lock', ''); });
-  function load(html){
+  const lock = d => d.querySelectorAll('.fn-pop, label.fn, .tb-msg').forEach(e => { e.setAttribute('contenteditable', 'false'); e.setAttribute('data-ed-lock', ''); });
+  // 말풍선 묶음 왼쪽 ↔ 오른쪽
+  function flip(gEl, d){
+    const R = gEl.style.textAlign !== 'right';
+    gEl.style.textAlign = R ? 'right' : 'left';
+    const first = gEl.querySelector('span');
+    if (first) first.style.borderRadius = R ? '16px 4px 16px 16px' : '4px 16px 16px 16px';
+    const k = [...d.querySelectorAll('.tb-msg')].indexOf(gEl);
+    if (opt.onFlip) opt.onFlip(k, R ? 'right' : 'left');
+  }
+  function load(html, keepScroll){
+    const y = keepScroll && doc() ? frame.contentWindow.scrollY : 0;
     frame.hidden = false;
     frame.onload = () => {
       const d = frame.contentDocument;
       d.body.contentEditable = 'true';
       try { d.execCommand('defaultParagraphSeparator', false, 'p'); d.execCommand('styleWithCSS', false, false); } catch (_) {}
       lock(d);
-      undo = [];
+      undo = []; dirty = false;
       base = marks(d);
-      // ♥·위젯이 걸린 지우기/덮어쓰기는 막음 (잠근 덩어리도 백스페이스 한 번에 통째로 지워질 수 있어서)
+      // ♥·위젯·말풍선이 걸린 지우기/덮어쓰기는 막음 (잠근 덩어리도 백스페이스 한 번에 통째로 지워질 수 있어서)
       d.addEventListener('beforeinput', e => {
         const rs = e.getTargetRanges ? e.getTargetRanges() : [];
         const locked = [...d.querySelectorAll('[data-ed-lock]')];
         for (const sr of rs){
           const r = d.createRange();
           try { r.setStart(sr.startContainer, sr.startOffset); r.setEnd(sr.endContainer, sr.endOffset); } catch (_) { continue; }
-          if (!r.collapsed && locked.some(el => r.intersectsNode(el))){ e.preventDefault(); say('♥와 위젯은 지울 수 없어요. 그 앞뒤 글자만 고쳐 주세요.', 'err'); return; }
+          if (!r.collapsed && locked.some(el => r.intersectsNode(el))){ e.preventDefault(); say('♥·위젯·말풍선은 여기서 지울 수 없어요. 그 앞뒤 글자만 고쳐 주세요.', 'err'); return; }
         }
       });
-      d.addEventListener('input', () => { if ($('edFind').value) count(); });
+      d.addEventListener('input', () => { dirty = true; if (opt.onEdit) opt.onEdit(); if (g('Find').value) count(); });
+      d.addEventListener('click', e => {
+        const m = e.target.closest && e.target.closest('.tb-msg');
+        if (m && !e.target.closest('.fn-pop')) flip(m, d);
+      });
       count();
+      if (y) frame.contentWindow.scrollTo(0, y);
     };
     frame.srcdoc = '<!DOCTYPE html><meta charset="utf-8"><style>'
       + 'html{scrollbar-width:thin;scrollbar-color:#ccc transparent}'
       + 'body{margin:0;padding:14px 16px 40px;font:14px/1.75 -apple-system,"Apple SD Gothic Neo","Pretendard","Malgun Gothic",sans-serif;color:#111;word-break:keep-all;overflow-wrap:break-word}'
       + 'body:focus{outline:none} p{margin:0;min-height:1.75em} b,strong{font-weight:700}'
+      + '.tb-msg{cursor:pointer} .tb-msg:hover>div>span{outline:1px dashed #bbb;outline-offset:2px}'
       + '::selection{background:#111;color:#fff} ::highlight(ed-find){background:#ffe58a;color:#111}'
       + '</style><body spellcheck="false">' + html + '</body>';
   }
@@ -911,8 +983,7 @@ update();
     const c = d.body.cloneNode(true);
     c.querySelectorAll('[data-ed-lock]').forEach(e => { e.removeAttribute('contenteditable'); e.removeAttribute('data-ed-lock'); });
     let h = c.innerHTML;
-    if (!/class="fn-pop"/i.test(h)) return h;   // 각주 없는 글은 손대지 않음
-    try { return window.fnUpgrade(h).out; } catch (_) {}   // 업데이트 탭과 똑같이: 지금 스타일 + 위젯도 지금 틀로 (위젯 안에서 바꾼 값은 그대로 읽어 옴)
+    if (/class="fn-pop"/i.test(h)){ try { return window.fnUpgrade(h).out; } catch (_) {} }   // 지금 스타일 + 위젯도 지금 틀로 (위젯 안에서 바꾼 값은 그대로 읽어 옴)
     h = h.replace(/<style\b[^>]*>(?:(?!<\/style>)[\s\S])*?fn-pop[\s\S]*?<\/style>\s*/gi, '').replace(/^\s*<div>\s*<\/div>\s*/i, '');
     return '<style>\n' + window.FN_STYLE + '</style>\n' + window.fnWrapBody(h);
   }
@@ -920,9 +991,9 @@ update();
   function textNodes(d, inW){
     const out = [];
     const w = d.createTreeWalker(d.body, NodeFilter.SHOW_TEXT, { acceptNode: n => {
-      const p = n.parentElement;
-      if (!p || p.closest('style,script,label.fn')) return NodeFilter.FILTER_REJECT;
-      if (!inW && p.closest('.fn-pop')) return NodeFilter.FILTER_REJECT;
+      const pe = n.parentElement;
+      if (!pe || pe.closest('style,script,label.fn')) return NodeFilter.FILTER_REJECT;
+      if (!inW && pe.closest('.fn-pop')) return NodeFilter.FILTER_REJECT;
       return NodeFilter.FILTER_ACCEPT;
     }});
     let n; while ((n = w.nextNode())) out.push(n);
@@ -934,63 +1005,82 @@ update();
       if (ranges.length) w.CSS.highlights.set('ed-find', new w.Highlight(...ranges)); else w.CSS.highlights.delete('ed-find'); } catch (_) {}
   }
   function count(){
-    const d = doc(), f = $('edFind').value;
-    if (!d || !d.body || !f) { $('edStat').textContent = ''; hl([]); return 0; }
+    const d = doc(), f = g('Find').value;
+    if (!d || !d.body || !f) { g('Stat').textContent = ''; hl([]); return 0; }
     let k = 0;
     const ranges = [];
-    for (const n of textNodes(d, $('edInW').checked)){
+    for (const n of textNodes(d, g('InW').checked)){
       let i = n.nodeValue.indexOf(f);
       while (i >= 0){ k++; const r = d.createRange(); r.setStart(n, i); r.setEnd(n, i + f.length); ranges.push(r); i = n.nodeValue.indexOf(f, i + f.length); }
     }
     hl(ranges);
-    $('edStat').textContent = k + '곳';
+    g('Stat').textContent = k + '곳';
     return k;
   }
-  $('edFind').addEventListener('input', count);
-  $('edInW').addEventListener('change', count);
-  $('edLoad').onclick = () => {
-    const h = src.value;
-    if (!h.trim()) return say('먼저 글을 붙여넣어 주세요', 'err');
-    say(/class="fn-pop"/i.test(h) ? '불러왔어요. 고친 뒤 코드 복사를 눌러 주세요.' : '각주 위젯이 없는 글이에요. 그래도 고칠 수는 있어요.', 'ok');
-    load(h);
-  };
-  $('edReset').onclick = () => {
-    if (!src.value.trim()) return;
-    load(src.value); say('처음 붙여넣은 상태로 돌렸어요.', 'ok');
-  };
-  $('edClear').onclick = () => { src.value = ''; save(); frame.hidden = true; frame.removeAttribute('srcdoc'); undo = []; $('edStat').textContent = ''; say(''); };
+  g('Find').addEventListener('input', count);
+  g('InW').addEventListener('change', count);
   const keep = e => e.preventDefault();   // 버튼 눌러도 고른 글자가 안 풀리게
-  $('edBold').addEventListener('mousedown', keep);
-  $('edBold').onclick = () => {
-    const d = doc(); if (!d) return say('먼저 불러오기를 눌러 주세요', 'err');
+  g('Bold').addEventListener('mousedown', keep);
+  g('Bold').onclick = () => {
+    const d = doc(); if (!d) return say('고칠 글이 아직 없어요', 'err');
     const sel = d.getSelection();
     if (!sel || sel.isCollapsed) return say('볼드로 할 글자를 먼저 드래그해서 골라 주세요', 'err');
     const a = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement);
     if (a && a.closest('.fn-pop')) return say('위젯 안 글자는 볼드로 못 바꿔요', 'err');
-    d.execCommand('bold'); lock(d); say('');
+    d.execCommand('bold'); lock(d); dirty = true; if (opt.onEdit) opt.onEdit(); say('');
   };
-  $('edRepAll').onclick = () => {
-    const d = doc(); if (!d) return say('먼저 불러오기를 눌러 주세요', 'err');
-    const f = $('edFind').value, r = $('edRep').value;
+  g('RepAll').onclick = () => {
+    const d = doc(); if (!d) return say('고칠 글이 아직 없어요', 'err');
+    const f = g('Find').value, r = g('Rep').value;
     if (!f) return say('찾을 글자를 넣어 주세요', 'err');
     const before = d.body.innerHTML;
     let k = 0;
-    for (const n of textNodes(d, $('edInW').checked)){ const c = n.nodeValue.split(f).length - 1; if (c){ k += c; n.nodeValue = n.nodeValue.split(f).join(r); } }
+    for (const n of textNodes(d, g('InW').checked)){ const c = n.nodeValue.split(f).length - 1; if (c){ k += c; n.nodeValue = n.nodeValue.split(f).join(r); } }
     if (!k) return say(`「${f}」를 못 찾았어요`, 'err');
-    undo.push(before);
+    undo.push(before); dirty = true; if (opt.onEdit) opt.onEdit();
     say(`${k}곳을 바꿨어요. 잘못 바꿨으면 ↶를 눌러요.`, 'ok');
     count();
   };
-  $('edUndo').onclick = () => {
+  g('Undo').onclick = () => {
     const d = doc(); if (!d || !undo.length) return say('되돌릴 모두 바꾸기가 없어요', 'err');
     d.body.innerHTML = undo.pop(); lock(d); count(); say('되돌렸어요.', 'ok');
   };
-  $('edCopy').onclick = () => {
-    const h = exportHtml();
-    if (!h) return say('먼저 불러오기를 눌러 주세요', 'err');
-    if (marks(doc()) !== base) return say('♥나 위젯이 지워졌어요. 처음으로를 눌러 다시 고쳐 주세요.', 'err');
-    copy(null, h);
+  return {
+    load, exportHtml, say, doc,
+    isDirty: () => dirty,
+    clear(){ frame.hidden = true; frame.removeAttribute('srcdoc'); undo = []; dirty = false; g('Stat').textContent = ''; say(''); },
+    copyOut(extraCheck){
+      const d = doc(); if (!d) return say('복사할 글이 아직 없어요', 'err');
+      if (marks(d) !== base) return say('♥나 위젯이 지워졌어요. 다시 만들어 주세요.', 'err');
+      if (extraCheck){ const e = extraCheck(d); if (e) return say(e, 'err'); }
+      copy(null, exportHtml());
+      say('HTML 코드를 복사했어요. 티스토리 HTML 모드 내용을 전부 지우고 붙여넣으세요.', 'ok');
+    }
   };
+}
+
+/* ---------- 올린 글 고치기 ---------- */
+(() => {
+  const ED_KEY = 'tb-ed-v1';
+  const src = $('edSrc');
+  const E = createEditor('ed');
+  try { src.value = localStorage.getItem(ED_KEY) || ''; } catch (_) {}
+  const save = () => { try { localStorage.setItem(ED_KEY, src.value); } catch (_) {} };
+  src.addEventListener('input', save);
+  function open(){
+    let h = src.value;
+    if (!h.trim()) return E.say('먼저 글을 붙여넣어 주세요', 'err');
+    let note = '불러왔어요. 고친 뒤 HTML 코드 복사를 눌러 주세요.';
+    if (/class="fn-pop"/i.test(h)){
+      try { const r = window.fnUpgrade(h); h = r.out; note = `불러왔어요. 각주 ${r.count}개를 지금 버전으로 바꿔 뒀어요. 고친 뒤 HTML 코드 복사를 눌러 주세요.`; }
+      catch (e) { note = '위젯을 새 버전으로 못 바꿨어요(' + e.message + '). 그대로 불러왔어요.'; }
+    }
+    E.load(h); E.say(note, 'ok');
+  }
+  $('edLoad').onclick = open;
+  $('edReset').onclick = () => { if (src.value.trim()) { open(); E.say('처음 붙여넣은 상태로 돌렸어요.', 'ok'); } };
+  $('edClear').onclick = () => { src.value = ''; save(); E.clear(); };
+  $('edCopy').onclick = () => E.copyOut();
 })();
 
 /* ---------- 각주 위젯 ---------- */
@@ -1441,6 +1531,51 @@ slotsEl.addEventListener('change', saveFn);
 ['fnMark','fnClear'].forEach(id => $(id).addEventListener('click', saveFn));
 
 renderSlots();
+
+/* ---------- 새 글: 원본 → 정리 → 각주 → 고치기 화면 ---------- */
+const NW = createEditor('nw', {
+  onEdit(){ NW.say('직접 고친 내용이 있어서 원본·위젯을 바꿔도 완성본은 그대로예요. 원본 기준으로 새로 만들려면 다시 만들기(직접 고친 건 사라져요).', ''); },
+  onFlip(k, side){ if (side === 'right') msgSide[k] = 'right'; else delete msgSide[k]; }
+});
+let nwTimer, nwErrs = [];
+function nwBuild(){
+  const lines = getLines();
+  if (!lines.length) return '';
+  let post = buildHTML(lines);
+  postEl.value = post;          // 위젯 칸 만들기용 (숨은 칸)
+  renderSlots(); saveSlots();
+  nwErrs = [];
+  for (const n of markers(post)){
+    const st = slotState[n];
+    if (!st || !st.text.trim()) continue;   // 값 아직 없으면 [[n]] 그대로 둠
+    try { post = insert(post, n, buildWidget(n, st.kind, st.text)); }
+    catch (e) { nwErrs.push(`[[${n}]] ${e.message}`); }
+  }
+  return '<style>\n' + STYLE + '</style>\n' + wrapBody(post);
+}
+function nwRefresh(force){
+  clearTimeout(nwTimer);
+  nwTimer = setTimeout(() => {
+    if (NW.isDirty() && !force) return;
+    const h = nwBuild();
+    if (!h){ postEl.value = ''; renderSlots(); NW.clear(); return; }
+    NW.load(h, true);
+    const all = markers(postEl.value);
+    const left = all.filter(n => !(slotState[n] && slotState[n].text.trim()));
+    if (nwErrs.length) NW.say(nwErrs.join(' / '), 'err');
+    else if (left.length) NW.say('위젯 값을 아직 안 넣은 표시: ' + left.map(n => `[[${n}]]`).join(' '), '');
+    else NW.say(all.length ? `각주 ${all.length}개를 달았어요. ♥를 눌러 확인해 보세요.` : '', 'ok');
+  }, force ? 0 : 350);
+}
+window.nwRefresh = nwRefresh;
+slotsEl.addEventListener('input', () => nwRefresh());
+slotsEl.addEventListener('change', () => nwRefresh());
+$('nwRebuild').onclick = () => nwRefresh(true);
+$('nwCopy').onclick = () => NW.copyOut(d => {
+  const left = (d.body.textContent.match(/\[\[\d+\]\]/g) || []);
+  return left.length ? `위젯 값을 안 넣은 ${left.join(' ')} 표시가 남아 있어요` : '';
+});
+nwRefresh(true);
 
 /* ---------- 위젯 업데이트: 예전 버전 글 → 지금 버전 ---------- */
 /* 예전 글의 캐릭터 위젯에서 값만 읽어 와 지금 틀로 다시 만들기 (못 읽으면 null) */
