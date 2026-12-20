@@ -154,17 +154,26 @@
   .fn-msg.ok { color: #666; }
   #upPreview, #fnPreview { display: block; width: 100%; height: 520px; border: 0; border-top: 1px solid #ddd; background: #fff; }
   /* 글 수정 탭 */
-  .ed-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid #ddd; }
-  .ed-bar input[type=text] { flex: 1 1 90px; min-width: 0; font: inherit; font-size: 13px; padding: 5px 8px; border: 1px solid #ccc; border-radius: 0; outline: none; background: #fff; color: #111; }
+  .ed-wrap { height: 520px; display: flex; flex-direction: column; }
+  .ed-bar { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid #ddd; }
+  .ed-bar input[type=text] { flex: 1 1 0; min-width: 0; font: inherit; font-size: 13px; padding: 5px 8px; border: 1px solid #ccc; border-radius: 0; outline: none; background: #fff; color: #111; }
   .ed-bar input[type=text]:focus { border-color: #111; }
-  .ed-bar button { padding: 5px 10px; line-height: 1; }
-  .ed-bar label { display: flex; align-items: center; gap: 4px; font-size: 12px; color: #666; white-space: nowrap; }
-  #edBold { font-weight: 800; min-width: 30px; }
-  #edStat { min-width: 3.5em; text-align: right; font-size: 12px; color: #888; font-variant-numeric: tabular-nums; }
-  #edFrame { display: block; width: 100%; height: 520px; border: 0; background: #fff; }
-  #edFrame[hidden] + .ed-empty { display: block; }
-  .ed-empty { display: none; height: 520px; margin: 0; padding: 14px 16px; color: #bbb; }
-  #edMsg { border-top: 1px solid #ddd; }
+  .ed-bar button { padding: 5px 10px; line-height: 1; flex: 0 0 auto; }
+  .ed-bar label { display: flex; align-items: center; gap: 4px; font-size: 12px; color: #666; white-space: nowrap; cursor: pointer; }
+  .ed-bar label input { margin: 0; }
+  .ed-bar .sep { flex: 0 0 1px; align-self: stretch; margin: 2px 2px; background: #e2e2e2; }
+  #edBold { font-weight: 800; width: 28px; padding-left: 0; padding-right: 0; }
+  #edStat { min-width: 2.6em; text-align: right; font-size: 12px; color: #888; font-variant-numeric: tabular-nums; }
+  #edFrame { display: block; flex: 1 1 auto; width: 100%; min-height: 0; border: 0; background: #fff; }
+  .ed-empty { flex: 1 1 auto; margin: 0; padding: 14px 16px; color: #bbb; }
+  #edFrame:not([hidden]) + .ed-empty { display: none; }
+  #edMsg { flex: 1; min-width: 0; margin: 0; padding: 0; border: 0; background: none; color: #888; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #edMsg.err { background: none; color: #c0392b; }
+  #edMsg.ok { color: #666; }
+  #edMsg:empty { display: block; }
+  #tab-ed .panel-foot { gap: 12px; }
+  #tab-ed .panel-foot > span { flex: 0 0 auto; }
+  @media (max-width: 520px) { .ed-bar { flex-wrap: wrap; } .ed-bar input[type=text] { flex-basis: 40%; } }
 </style>
 </head>
 <body>
@@ -380,20 +389,21 @@
             <button class="main" id="edCopy">코드 복사</button>
           </div>
         </div>
-        <div class="ed-bar">
-          <button id="edBold" title="고른 글자 볼드 / 볼드 풀기">B</button>
-          <button id="edUndo" class="ghost" title="방금 한 모두 바꾸기 되돌리기">되돌리기</button>
+        <div class="ed-wrap">
+          <div class="ed-bar">
+            <button id="edBold" title="고른 글자 볼드 / 볼드 풀기">B</button>
+            <span class="sep"></span>
+            <input type="text" id="edFind" placeholder="찾을 글자">
+            <input type="text" id="edRep" placeholder="바꿀 글자">
+            <label title="낙서·속마음 같은 위젯 안 글자도 바꾸기"><input type="checkbox" id="edInW">위젯 안도</label>
+            <span id="edStat"></span>
+            <button id="edRepAll">모두 바꾸기</button>
+            <button id="edUndo" class="ghost" title="방금 한 모두 바꾸기 되돌리기">↶</button>
+          </div>
+          <iframe id="edFrame" title="글 고치기" hidden></iframe>
+          <p class="ed-empty">왼쪽에 글을 붙여넣고 불러오기를 누르면 여기서 고칠 수 있어요.</p>
         </div>
-        <div class="ed-bar">
-          <input type="text" id="edFind" placeholder="찾을 글자">
-          <input type="text" id="edRep" placeholder="바꿀 글자">
-          <label><input type="checkbox" id="edInW">위젯 안도</label>
-          <span id="edStat"></span>
-          <button id="edRepAll">모두 바꾸기</button>
-        </div>
-        <iframe id="edFrame" title="글 고치기" hidden></iframe>
-        <p class="ed-empty">왼쪽에 글을 붙여넣고 불러오기를 누르면 여기서 고칠 수 있어요.</p>
-        <p class="fn-msg" id="edMsg"></p>
+        <div class="panel-foot"><p class="fn-msg" id="edMsg"></p><span>티스토리 HTML 모드에 통째로 덮어쓰기</span></div>
       </section>
     </div>
 
@@ -401,7 +411,7 @@
       <li>각주까지 단 글을 티스토리 HTML 모드에서 전체 복사해 왼쪽에 붙여넣고 <b>불러오기</b>를 눌러요.</li>
       <li>오른쪽 화면에서 글자를 바로 고치면 돼요. 볼드는 글자를 드래그하고 <b>B</b>를 눌러요(한 번 더 누르면 풀려요). 글자 고친 건 Ctrl+Z로 되돌려요.</li>
       <li>♥와 위젯은 잠겨 있어서 지워지거나 서식이 들어가지 않아요. ♥를 누르면 위젯을 열어 볼 수 있어요.</li>
-      <li><b>모두 바꾸기</b>는 본문 글자만 바꿔요. 낙서·속마음 같은 위젯 안 값까지 바꾸려면 <b>위젯 안도</b>에 체크해요. 서식이 중간에 걸친 글자(예: 일부만 볼드)는 못 찾아요.</li>
+      <li>찾을 글자를 넣으면 글에서 노랗게 표시돼요. <b>모두 바꾸기</b>는 본문 글자만 바꾸고, 잘못 바꿨으면 <b>↶</b>로 되돌려요. 낙서·속마음 같은 위젯 안 글자까지 바꾸려면 <b>위젯 안도</b>에 체크해요. 서식이 중간에 걸친 글자(예: 일부만 볼드)는 못 찾아요.</li>
       <li>다 고쳤으면 <b>코드 복사</b> 후 티스토리 HTML 모드 내용을 전부 지우고 붙여넣으세요. 티스토리 기본 모드에서 고치면 각주가 깨지니 꼭 HTML 모드로요.</li>
     </ul>
   </section>
@@ -886,9 +896,15 @@ update();
           if (!r.collapsed && locked.some(el => r.intersectsNode(el))){ e.preventDefault(); say('♥와 위젯은 지울 수 없어요. 그 앞뒤 글자만 고쳐 주세요.', 'err'); return; }
         }
       });
+      d.addEventListener('input', () => { if ($('edFind').value) count(); });
       count();
     };
-    frame.srcdoc = '<!DOCTYPE html><meta charset="utf-8"><style>body:focus{outline:none}</style><body style="margin:0;padding:20px 24px;font:16px/1.8 -apple-system,\'Apple SD Gothic Neo\',\'Malgun Gothic\',sans-serif;color:#111;max-width:680px">' + html + '</body>';
+    frame.srcdoc = '<!DOCTYPE html><meta charset="utf-8"><style>'
+      + 'html{scrollbar-width:thin;scrollbar-color:#ccc transparent}'
+      + 'body{margin:0;padding:14px 16px 40px;font:14px/1.75 -apple-system,"Apple SD Gothic Neo","Pretendard","Malgun Gothic",sans-serif;color:#111;word-break:keep-all;overflow-wrap:break-word}'
+      + 'body:focus{outline:none} p{margin:0;min-height:1.75em} b,strong{font-weight:700}'
+      + '::selection{background:#111;color:#fff} ::highlight(ed-find){background:#ffe58a;color:#111}'
+      + '</style><body spellcheck="false">' + html + '</body>';
   }
   function exportHtml(){
     const d = doc(); if (!d || !d.body) return '';
@@ -912,11 +928,21 @@ update();
     let n; while ((n = w.nextNode())) out.push(n);
     return out;
   }
+  // 찾은 글자를 노랗게 칠해 보여 줌 (글 내용은 안 건드림, 지원 안 하는 브라우저면 그냥 넘어감)
+  function hl(ranges){
+    try { const w = frame.contentWindow; if (!w.CSS || !w.CSS.highlights) return;
+      if (ranges.length) w.CSS.highlights.set('ed-find', new w.Highlight(...ranges)); else w.CSS.highlights.delete('ed-find'); } catch (_) {}
+  }
   function count(){
     const d = doc(), f = $('edFind').value;
-    if (!d || !d.body || !f) { $('edStat').textContent = ''; return 0; }
+    if (!d || !d.body || !f) { $('edStat').textContent = ''; hl([]); return 0; }
     let k = 0;
-    for (const n of textNodes(d, $('edInW').checked)) k += n.nodeValue.split(f).length - 1;
+    const ranges = [];
+    for (const n of textNodes(d, $('edInW').checked)){
+      let i = n.nodeValue.indexOf(f);
+      while (i >= 0){ k++; const r = d.createRange(); r.setStart(n, i); r.setEnd(n, i + f.length); ranges.push(r); i = n.nodeValue.indexOf(f, i + f.length); }
+    }
+    hl(ranges);
     $('edStat').textContent = k + '곳';
     return k;
   }
@@ -952,7 +978,7 @@ update();
     for (const n of textNodes(d, $('edInW').checked)){ const c = n.nodeValue.split(f).length - 1; if (c){ k += c; n.nodeValue = n.nodeValue.split(f).join(r); } }
     if (!k) return say(`「${f}」를 못 찾았어요`, 'err');
     undo.push(before);
-    say(`${k}곳을 바꿨어요. 잘못 바꿨으면 되돌리기를 눌러요.`, 'ok');
+    say(`${k}곳을 바꿨어요. 잘못 바꿨으면 ↶를 눌러요.`, 'ok');
     count();
   };
   $('edUndo').onclick = () => {
