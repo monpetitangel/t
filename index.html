@@ -67,6 +67,14 @@
   }
   textarea:focus { outline: none; }
   #src { height: 520px; }
+  .src-find { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid #ececec; }
+  .src-find input { flex: 1 1 0; min-width: 0; height: 30px; font: inherit; font-size: 13px; padding: 0 10px; border: 1px solid #dcdcdc; border-radius: 6px; outline: none; background: #fff; color: #111; }
+  .src-find input:focus { border-color: #111; }
+  .src-find #sfN { flex: 0 0 auto; min-width: 34px; font-size: 12px; color: #888; text-align: center; font-variant-numeric: tabular-nums; }
+  .src-find button { flex: 0 0 auto; height: 30px; padding: 0 10px; border-radius: 6px; }
+  .src-find #sfPrev, .src-find #sfNext { width: 30px; padding: 0; }
+  ::highlight(sf) { background: #ffeaa0; }
+  ::highlight(sfCur) { background: #ffc94d; }
   .src-ed { height: 340px; overflow: auto; padding: 14px 16px; line-height: 1.75; color: #111; outline: none; word-break: break-all; resize: vertical; }
   .src-ed:empty::before { content: attr(data-ph); color: #aaa; pointer-events: none; }
   .src-ed > div { min-height: 1.75em; }
@@ -242,7 +250,7 @@
   .slot select { height: 30px; }
   .slot textarea { border-radius: 6px; border-color: #dcdcdc; }
   .slot textarea:focus { border-color: #111; }
-  @media (max-width: 520px) { #tab-backup #src, .src-ed { height: 280px; } #tab-backup .slots { height: auto; max-height: 360px; } }
+  @media (max-width: 520px) { .src-find { padding: 8px 10px; gap: 4px; } .src-find button { padding: 0 8px; } #tab-backup #src, .src-ed { height: 280px; } #tab-backup .slots { height: auto; max-height: 360px; } }
   .panel-head h2 { white-space: nowrap; flex-shrink: 0; }
   @media (max-width: 520px) {
     #tab-backup .panel-head { padding: 0 10px 0 14px; gap: 8px; }
@@ -339,6 +347,13 @@
         </div>
 
         <textarea id="src" hidden></textarea>
+        <div class="src-find">
+          <input type="text" id="sfQ" placeholder="위젯 달 곳 찾기" spellcheck="false" autocomplete="off">
+          <span id="sfN"></span>
+          <button class="ghost" id="sfPrev" title="이전 (Shift+Enter)">↑</button>
+          <button class="ghost" id="sfNext" title="다음 (Enter)">↓</button>
+          <button id="sfMark" title="찾은 줄(또는 커서가 있는 줄) 끝에 위젯 표시 달기">[[1]] 달기</button>
+        </div>
         <div id="srcEd" class="src-ed" contenteditable="true" spellcheck="false" data-ph="여기에 붙여넣으세요. 위젯 달 문장 끝에 [[1]]"></div>
         <div class="panel-foot"><span>위젯 달 문장 끝에 [[1]], [[2]] …</span><span id="srcStat"></span></div>
       </section>
@@ -1053,6 +1068,83 @@ $('msgAllL').onclick = () => {
   rs.forEach(b => delete b.dataset.side);
   srcSync();
 };
+
+/* ---- 원본에서 찾기 + [[n]] 달기 ---- */
+const sfQ = $('sfQ'), sfN = $('sfN'), HL = (window.CSS && CSS.highlights && window.Highlight) ? CSS.highlights : null;
+let sfHits = [], sfI = -1, sfLastBlk = null;
+function sfBlocks(){ return [...srcEd.children]; }
+function sfFind(){
+  sfHits = [];
+  const q = sfQ.value;
+  if (q){
+    for (const blk of sfBlocks()){
+      const nodes = [], w = document.createTreeWalker(blk, NodeFilter.SHOW_TEXT); let n, all = '';
+      while ((n = w.nextNode())){ nodes.push([n, all.length]); all += n.nodeValue; }
+      const at = pos => { for (let i = nodes.length - 1; i >= 0; i--) if (pos >= nodes[i][1]) return [nodes[i][0], pos - nodes[i][1]]; };
+      let i = all.indexOf(q);
+      while (i >= 0){
+        const r = document.createRange(), a = at(i), b = at(i + q.length);
+        r.setStart(a[0], a[1]); r.setEnd(b[0], b[1]);
+        sfHits.push({r, blk});
+        i = all.indexOf(q, i + q.length);
+      }
+    }
+  }
+  if (sfI >= sfHits.length) sfI = sfHits.length - 1;
+  if (sfHits.length && sfI < 0) sfI = 0;
+  if (!sfHits.length) sfI = -1;
+  sfPaint();
+}
+function sfPaint(){
+  sfN.textContent = !sfQ.value ? '' : sfHits.length ? `${sfI + 1}/${sfHits.length}` : '없음';
+  if (!HL) return;
+  HL.set('sf', new Highlight(...sfHits.map(h => h.r)));
+  HL.set('sfCur', sfI >= 0 ? new Highlight(sfHits[sfI].r) : new Highlight());
+}
+function sfShow(){
+  if (sfI < 0) return;
+  const r = sfHits[sfI].r.getBoundingClientRect(), e = srcEd.getBoundingClientRect();
+  srcEd.scrollTop += r.top - e.top - srcEd.clientHeight / 3;
+}
+function sfGo(d){
+  if (!sfHits.length) return;
+  sfI = (sfI + d + sfHits.length) % sfHits.length;
+  sfPaint(); sfShow();
+}
+let sfT;
+sfQ.addEventListener('input', () => { clearTimeout(sfT); sfT = setTimeout(() => { sfI = -1; sfFind(); sfShow(); }, 150); });
+sfQ.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); sfGo(e.shiftKey ? -1 : 1); } if (e.key === 'Escape'){ sfQ.value = ''; sfFind(); } });
+$('sfPrev').onclick = () => sfGo(-1);
+$('sfNext').onclick = () => sfGo(1);
+// 원본을 고치면 찾은 자리도 다시 계산
+srcEd.addEventListener('input', () => { clearTimeout(sfT); sfT = setTimeout(sfFind, 200); });
+$('src').addEventListener('input', () => { if (!fromEd){ clearTimeout(sfT); sfT = setTimeout(sfFind, 200); } sfLabel(); });
+// 커서가 있던 줄 기억 (찾기 칸으로 옮겨가도)
+document.addEventListener('selectionchange', () => {
+  const sel = getSelection(); if (!sel.rangeCount || !srcEd.contains(sel.focusNode)) return;
+  let b = sel.focusNode; while (b && b.parentNode !== srcEd) b = b.parentNode;
+  if (b && b.nodeType === 1){ sfLastBlk = b; if (sfI >= 0 && !sfHits[sfI].blk.isSameNode(b)) { /* 다른 줄 누르면 그 줄 기준 */ sfI = sfHits.findIndex(h => h.blk === b); sfPaint(); } }
+});
+function sfNextNo(){
+  const ns = ($('src').value.match(/\[\[(\d+)\]\]/g) || []).map(x => +x.slice(2, -2));
+  return ns.length ? Math.max(...ns) + 1 : 1;
+}
+function sfLabel(){ $('sfMark').textContent = `[[${sfNextNo()}]] 달기`; }
+$('sfMark').addEventListener('mousedown', e => e.preventDefault());
+$('sfMark').onclick = () => {
+  const blk = sfI >= 0 ? sfHits[sfI].blk : sfLastBlk;
+  if (!blk || !srcEd.contains(blk)) return toast('찾기로 줄을 찾거나, 원본에서 위젯 달 줄을 눌러 주세요');
+  if (!blk.textContent.trim()) return toast('빈 줄에는 달 수 없어요');
+  if (blk.classList.contains('mb')) return toast('말풍선 줄에는 달 수 없어요. 그 다음 줄에 달아 주세요');
+  const n = sfNextNo(), tag = `[[${n}]]`;
+  const last = blk.lastChild;
+  const t = document.createTextNode(tag);
+  if (last && last.nodeName === 'BR') blk.insertBefore(t, last); else blk.appendChild(t);
+  srcSync(); sfFind();
+  toast(`${tag} 달았어요. 아래 위젯 칸에 상태창을 붙여넣으세요`);
+  setTimeout(() => { const slot = document.querySelector(`#fnSlots .slot[data-n="${n}"] textarea`); if (slot) slot.scrollIntoView({block: 'nearest', behavior: 'smooth'}); }, 400);
+};
+sfLabel();
 
 function update() {
   const raw = $('src').value;
