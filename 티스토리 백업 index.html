@@ -1816,16 +1816,22 @@ function insert(post, n, widget){
   let i = post.indexOf(mark);
   post = post.slice(0,i) + post.slice(i + mark.length);
   // 표시 바로 뒤의 </b> (굵은 글자 안에 표시) 는 가져감
-  let after = i, closeAfter = '';
+  let after = i; let closeAfter = '';
   while (/^<\/(b|strong)>/.test(post.slice(after))){ const t = post.slice(after).match(/^<\/(b|strong)>/)[0]; closeAfter += t; after += t.length; }
   // 표시 앞: 마지막 글자 + 문장부호, 그 뒤에 띄어쓰기·굵은 글자 닫는 태그가 있어도 됨 (**"대사"**[[3]], **"대사" **[[3]])
   const pre = post.slice(0,i);
-  const m = pre.match(/(?:&[#\w]+;|[^\s<>])(?:[.,!?。、…⋯！？）)」』\]~～]|&[#\w]+;)*((?:\s|&nbsp;|<\/(?:b|strong)>)*)$/);
-  if (!m) stop(`${mark} 표시 앞에 글자가 없어요`);
-  const j = m.index, tail = m[1];
+  let m = pre.match(/(?:&[#\w]+;|[^\s<>])(?:[.,!?。、…⋯！？）)」』\]~～]|&[#\w]+;)*((?:\s|&nbsp;|<\/?(?:b|strong)>)*)$/);
+  // 앞에 글자가 없으면(줄 맨 앞 등) 하트만 단다 — 멈추지 않음
+  if (!m){ const t = pre.match(/((?:\s|&nbsp;|<\/?(?:b|strong)>)*)$/); m = {index: pre.length - t[1].length, 1: t[1]}; }
+  const j = m.index;
+  let tail = m[1];
   const last = pre.slice(j, pre.length - tail.length);
+  // 표시만 따로 굵게 감싼 경우(<b>[[3]]</b>): 여는 태그와 그 짝 닫는 태그를 버림
+  const opens = (tail.match(/<(?:b|strong)>/g) || []).length;
+  tail = tail.replace(/<(?:b|strong)>/g, '');
+  for (let k = 0; k < opens; k++) closeAfter = closeAfter.replace(/^<\/(?:b|strong)>/, '');
   let closes = (tail.match(/<\/(?:b|strong)>/g) || []).join('') + closeAfter;
-  const bold = closes.length > 0;
+  const bold = closes.length > 0 && last !== '';
   let hd = pre.slice(0, j);
   const inner = bold ? `<b>${last}</b>` : last;
   if (bold && /<(b|strong)>$/.test(hd)){ hd = hd.replace(/<(b|strong)>$/, ''); closes = closes.replace(/^<\/(b|strong)>/, ''); }   // 빈 <b></b> 안 남김
