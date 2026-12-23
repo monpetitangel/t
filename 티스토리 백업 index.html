@@ -1815,22 +1815,24 @@ function insert(post, n, widget){
   if (cnt !== 1) stop(`${mark} 표시가 ${cnt}번 있어요 (한 번만 있어야 해요)`);
   let i = post.indexOf(mark);
   post = post.slice(0,i) + post.slice(i + mark.length);
-  while (/<\/(b|strong)>\s*$/.test(post.slice(0,i)) && !post.startsWith('</b>', i)){   // 굵은 대사 바로 뒤에 표시했으면(</b>[[n]]) 굵은 글자 안쪽 끝으로
-    i = post.slice(0,i).replace(/\s*$/, '').length - (post.slice(0,i).replace(/\s*$/, '').endsWith('</strong>') ? 9 : 4);
-    if (post.startsWith('</strong>', i)) post = post.slice(0,i) + '</b>' + post.slice(i + 9);
-  }
-  const bold = post.startsWith('</b>', i);          // 대사 안에 표시했으면 </b> 뒤로
-  // 마지막 글자 하나 + 뒤따르는 문장부호와 하트를 한 덩어리(fn-w, 줄바꿈 금지)로 묶음
-  const m = post.slice(0,i).match(/(?:&[#\w]+;|[^\s<>])(?:[.,!?。、…⋯！？）)」』\]~～]|&[#\w]+;)*$/);
+  // 표시 바로 뒤의 </b> (굵은 글자 안에 표시) 는 가져감
+  let after = i, closeAfter = '';
+  while (/^<\/(b|strong)>/.test(post.slice(after))){ const t = post.slice(after).match(/^<\/(b|strong)>/)[0]; closeAfter += t; after += t.length; }
+  // 표시 앞: 마지막 글자 + 문장부호, 그 뒤에 띄어쓰기·굵은 글자 닫는 태그가 있어도 됨 (**"대사"**[[3]], **"대사" **[[3]])
+  const pre = post.slice(0,i);
+  const m = pre.match(/(?:&[#\w]+;|[^\s<>])(?:[.,!?。、…⋯！？）)」』\]~～]|&[#\w]+;)*((?:\s|&nbsp;|<\/(?:b|strong)>)*)$/);
   if (!m) stop(`${mark} 표시 앞에 글자가 없어요`);
-  const j = m.index;
-  const last = post.slice(j, i);
+  const j = m.index, tail = m[1];
+  const last = pre.slice(j, pre.length - tail.length);
+  let closes = (tail.match(/<\/(?:b|strong)>/g) || []).join('') + closeAfter;
+  const bold = closes.length > 0;
+  let hd = pre.slice(0, j);
   const inner = bold ? `<b>${last}</b>` : last;
-  const fn = (bold ? '</b>' : '') + `<span class="fn-w">${inner}<label class="fn"><input type="checkbox">♥</label></span>`
+  if (bold && /<(b|strong)>$/.test(hd)){ hd = hd.replace(/<(b|strong)>$/, ''); closes = closes.replace(/^<\/(b|strong)>/, ''); }   // 빈 <b></b> 안 남김
+  const fn = closes + `<span class="fn-w">${inner}<label class="fn"><input type="checkbox">♥</label></span>`
     + '<div class="fn-pop">\n' + widget + '\n</div>';
-  const end = i + (bold ? 4 : 0);
-  if (bold && post.slice(0,j).endsWith('<b>')) post = post.slice(0, j - 3) + fn + post.slice(end);   // 빈 <b></b> 안 남김
-  else post = post.slice(0,j) + fn + post.slice(end);
+  post = hd + fn + post.slice(after);
+  i = j;
   // 그 문장이 든 <p> 하나만 <div class="fn-p">로
   let ps = -1;
   for (const x of post.slice(0,i).matchAll(/<p(?=[\s>])/g)) ps = x.index;
