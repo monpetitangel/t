@@ -334,6 +334,7 @@
               <label class="chk"><input type="checkbox" id="spaces" checked>연속 공백 1칸</label>
               <label class="chk"><input type="checkbox" id="invis" checked>숨은 특수문자</label>
               <label class="chk"><input type="checkbox" id="lineno">줄 앞 번호</label>
+              <label class="chk" title=".. ... → ⋯⋯ / 문단 끝 → ⋯⋯."><input type="checkbox" id="dots" checked>말줄임표 ⋯</label>
             </div>
           </div>
           <div class="frow">
@@ -367,7 +368,7 @@
           <button id="sfMark" title="찾은 줄(또는 커서가 있는 줄) 끝에 위젯 표시 달기">[[1]] 달기</button>
         </div>
         <div id="srcEd" class="src-ed" contenteditable="true" spellcheck="false" data-ph="여기에 붙여넣으세요. 위젯 달 문장 끝에 [[1]]"></div>
-        <div class="panel-foot"><span>위젯 달 문장 끝에 [[1]], [[2]] …</span><span id="srcStat"></span></div>
+        <div class="panel-foot"><span>위젯 달 문장 끝에 [[1]], [[2]] ⋯</span><span id="srcStat"></span></div>
       </section>
 
       <section class="panel">
@@ -390,7 +391,7 @@
         <iframe class="ed-frame" id="nwFrame" title="완성본 미리보기" hidden></iframe>
         <p class="ed-empty">원본을 붙여넣으면 여기에 완성본이 나와요.</p>
       </div>
-      <div class="panel-foot ed-foot"><p class="fn-msg ed-msg" id="nwMsg"></p><span id="stat"></span><span class="ver">12.26 v14</span></div>
+      <div class="panel-foot ed-foot"><p class="fn-msg ed-msg" id="nwMsg"></p><span id="stat"></span><span class="ver">12.26 v17</span></div>
     </section>
   </div>
 
@@ -403,7 +404,7 @@
   <ul class="help">
     <li>원본을 붙여넣으면 정리돼서 오른쪽 <b>완성본</b>에 바로 나와요. HTML 모드 글이 아니라 그냥 글을 붙여넣으면 돼요. 고치는 건 전부 원본에서 하고, 완성본은 보기만 해요.</li>
     <li><b>B</b>: 글자를 드래그하고 누르면 굵게, 한 번 더 누르면 풀려요(Ctrl+B도 돼요).</li>
-    <li><b>말풍선</b>: 줄을 누르거나 여러 줄을 드래그하고 누르면 말풍선이 되고, 한 번 더 누르면 풀려요. 붙여넣을 때 줄 전체가 [대괄호]인 줄은 알아서 말풍선이 돼요(대괄호는 빠져요).</li>
+    <li><b>말풍선</b>: 줄을 누르거나 여러 줄을 드래그하고 누르면 말풍선이 되고, 한 번 더 누르면 풀려요. 붙여넣을 때 줄 전체가 [대괄호]인 줄은 알아서 말풍선이 돼요(대괄호는 빠져요). 말풍선 안에서 엔터를 치면 같은 말풍선 안에서 줄이 바뀌고(영어 / 원문), 빈 줄에서 한 번 더 치면 말풍선 밖으로 나가요. [첫 줄 ⋯ 끝 줄]처럼 여러 줄에 걸친 대괄호도 한 말풍선이 돼요.</li>
     <li>완성본에서 말풍선을 누르면 <b>왼쪽으로 / 오른쪽으로</b> 버튼이 떠요. 바로 이어진 같은 방향 말풍선끼리 한 묶음이라 첫 말풍선에만 꼬리가 붙어요.</li>
     <li>위젯 달 문장 끝에 <b>[[1]]</b>처럼 적으면 원본 아래 위젯 칸이 생겨요. 캐릭터를 고르고 상태창을 복사한 그대로 붙여넣으면 완성본에 ♥ 각주가 달려요.</li>
     <li>이름 바꾸기 같은 건 <b>글자 바꾸기</b>, 빈 줄·공백 정리는 <b>정리 옵션</b>에서 해요.</li>
@@ -431,7 +432,7 @@
           <div class="hl-back" id="fnBack" aria-hidden="true"></div>
           <textarea id="fnPost" spellcheck="false" placeholder="티스토리 HTML 모드 내용을 붙여넣으세요."></textarea>
         </div>
-        <div class="panel-foot"><span>위젯 달 문장 끝에 [[1]], [[2]] …</span><span id="fnCount"></span></div>
+        <div class="panel-foot"><span>위젯 달 문장 끝에 [[1]], [[2]] ⋯</span><span id="fnCount"></span></div>
       </section>
 
       <section class="panel">
@@ -583,7 +584,7 @@
   function parse(text) {
     const t = String(text || '');
     const i = t.indexOf('<Mathis');
-    if (i < 0) throw new Error('<Mathis … /> 를 못 찾았어요');
+    if (i < 0) throw new Error('<Mathis ⋯ /> 를 못 찾았어요');
     const body = t.slice(i);
     const v = {};
     const re = /([A-Za-z]+)\s*=\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|\{\s*(?:"((?:[^"\\]|\\.)*)"|`([^`]*)`|([^}]*))\s*\})/g;
@@ -853,6 +854,14 @@ function getLines() {
   while (lines.length && !lines[0].trim()) lines.shift();
   while (lines.length && !lines[lines.length-1].trim()) lines.pop();
 
+  // 말줄임표: .. ... .... … ⋯ → 전부 ⋯⋯ (점 여섯 개) / 문단 끝(다음 줄이 빈 줄이거나 글 끝)이면 ⋯⋯.
+  if ($('dots').checked) lines = lines.map((l, i) => {
+    let x = l.replace(/(?:…|⋯|\.{2,})+/g, '⋯⋯');
+    const end = i + 1 >= lines.length || !lines[i + 1].trim();
+    if (end) x = x.replace(/⋯⋯(?!\.)(["'”’」』)\]*]*)\s*$/, '⋯⋯.$1');
+    return x;
+  });
+
   const mode = $('blank').value;
   if (mode === 'keep') return lines;
   if (mode === 'none') return lines.filter(l => l.trim());
@@ -934,12 +943,30 @@ $('repAdd').onclick = () => { repRules.push({from: '', to: ''}); saveRep(); rend
    바로 이어진 같은 방향 줄끼리 한 묶음 → 첫 말풍선에만 꼬리 / **글자** 는 굵게 */
 const MSG_RE = /^(>\s*)?\[(?!\[)([^\]]+)\]$/;   // [[1]] 각주 표시가 붙은 줄은 말풍선으로 안 바꿈
 function inline(t){ return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'); }
+// i번째 줄에서 말풍선 하나 읽기: 한 줄 [텍스트] 또는 여러 줄 [첫 줄 / … / 끝 줄] → {R, parts, next}
+const MSG_OPEN = /^(>\s*)?\[(?!\[)([^\]]*)$/;
+function readMsg(lines, i){
+  const l0 = (lines[i] || '').trim();
+  const m = l0.match(MSG_RE);
+  if (m) return {R: !!m[1], parts: [m[2].trim()], next: i + 1};
+  const o = l0.match(MSG_OPEN);
+  if (!o) return null;
+  const parts = [o[2].trim()];
+  for (let j = i + 1; j < lines.length && j <= i + 12; j++){
+    const l = lines[j].trim();
+    if (!l || l.includes('[')) return null;
+    if (/\]$/.test(l) && l.indexOf(']') === l.length - 1){ parts.push(l.slice(0, -1).trim()); return {R: !!o[1], parts: parts.filter(Boolean), next: j + 1}; }
+    if (l.includes(']')) return null;
+    parts.push(l);
+  }
+  return null;
+}
 function msgGroup(items, R, forPreview, afterMsg){
   const tail = R ? '16px 4px 16px 16px' : '4px 16px 16px 16px';
   const rows = items.map((it, i) => {
     const last = i === items.length - 1;
     const pk = forPreview ? ` data-k="${it.k}"` : '';
-    return `<div style="margin: ${last ? '0' : '0 0 4px'};"><span${pk} style="display: inline-block; max-width: 75%; padding: 9px 14px; background: #f1f1f1; color: #1f1f1f; border-radius: ${i === 0 ? tail : '16px'}; text-align: justify; word-break: break-all;">${inline(it.t)}</span></div>`;
+    return `<div style="margin: ${last ? '0' : '0 0 4px'};"><span${pk} style="display: inline-block; max-width: 75%; padding: 9px 14px; background: #f1f1f1; color: #1f1f1f; border-radius: ${i === 0 ? tail : '16px'}; text-align: justify; word-break: break-all;">${it.t.split('\n').map(inline).join('<br>')}</span></div>`;
   }).join('\n');
   return `<div class="tb-msg" style="margin: ${afterMsg ? '8px 0 0' : '0'}; text-align: ${R ? 'right' : 'left'};">\n${rows}\n</div>`;   // 바로 앞이 다른 쪽 말풍선이면 8px 띄움
 }
@@ -949,13 +976,14 @@ function buildHTML(lines, forPreview) {
   const useMsg = $('msgOn') ? $('msgOn').checked : true;
   const out = []; let k = 0, prevMsg = false;
   for (let i = 0; i < lines.length; i++){
-    const m = useMsg && lines[i].trim().match(MSG_RE);
+    const m = useMsg && readMsg(lines, i);
     if (m){
-      const R = !!m[1], items = [{t: m[2].trim(), k: k++}];
+      const R = m.R, items = [{t: m.parts.join('\n'), k: k++}];
+      i = m.next - 1;
       while (i + 1 < lines.length){
-        const n = lines[i + 1].trim().match(MSG_RE);
-        if (!n || !!n[1] !== R) break;          // 방향이 바뀌면 새 묶음
-        items.push({t: n[2].trim(), k: k++}); i++;
+        const n = readMsg(lines, i + 1);
+        if (!n || n.R !== R) break;          // 방향이 바뀌면 새 묶음
+        items.push({t: n.parts.join('\n'), k: k++}); i = n.next - 1;
       }
       out.push(msgGroup(items, R, forPreview, prevMsg));
       prevMsg = true;
@@ -975,11 +1003,13 @@ function edInline(t){ const h = esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'); r
 function srcRender(){
   const v = $('src').value.replace(/\r\n?/g, '\n');
   if (!v){ srcEd.innerHTML = ''; return; }
-  srcEd.innerHTML = v.split('\n').map(l => {
-    const m = l.trim().match(MSG_RE);
-    if (m) return `<div class="mb"${m[1] ? ' data-side="r"' : ''}>${edInline(m[2].trim())}</div>`;
-    return `<div>${edInline(l)}</div>`;
-  }).join('');
+  const L = v.split('\n'), out = [];
+  for (let i = 0; i < L.length; i++){
+    const m = readMsg(L, i);
+    if (m){ out.push(`<div class="mb"${m.R ? ' data-side="r"' : ''}>${m.parts.map(edInline).join('<br>')}</div>`); i = m.next - 1; continue; }
+    out.push(`<div>${edInline(L[i])}</div>`);
+  }
+  srcEd.innerHTML = out.join('');
 }
 function serInline(n){
   if (n.nodeType === 3) return n.nodeValue.replace(/\u00a0/g, ' ');
@@ -999,8 +1029,10 @@ function srcSer(){
       flush();
       const parts = serInline(n).split('\n');
       if (n.classList.contains('mb')){
-        const R = n.dataset.side === 'r';
-        parts.forEach(p => out.push(p.trim() ? (R ? '>' : '') + '[' + p.trim() + ']' : ''));
+        const R = n.dataset.side === 'r', ps = parts.map(p => p.trim()).filter(Boolean);
+        if (ps.length === 1) out.push((R ? '>' : '') + '[' + ps[0] + ']');
+        else if (ps.length > 1) out.push((R ? '>' : '') + '[' + ps[0], ...ps.slice(1, -1), ps[ps.length - 1] + ']');   // 한 말풍선 안 여러 줄
+        else out.push('');
       } else out.push(...parts);
     } else cur = (cur || '') + serInline(n);
   });
@@ -1042,6 +1074,27 @@ srcEd.addEventListener('paste', e => {
   const p = caretGet();
   $('src').value = srcSer(); srcRender();
   if (p){ const lines = t.split('\n'); caretSet({line: p.line, off: p.off}); }
+  srcSync();
+});
+// 말풍선 안에서 엔터 = 같은 말풍선 안 줄바꿈 (영어 / 원문 같이 쓰기) · 빈 줄에서 한 번 더 엔터 = 말풍선 밖으로
+srcEd.addEventListener('beforeinput', e => {
+  if (e.inputType !== 'insertParagraph') return;
+  const sel = getSelection(); if (!sel.rangeCount) return;
+  let blk = sel.focusNode; while (blk && blk.parentNode !== srcEd) blk = blk.parentNode;
+  if (!blk || blk.nodeType !== 1 || !blk.classList.contains('mb')) return;
+  const r = document.createRange(); r.selectNodeContents(blk); r.setStart(sel.focusNode, sel.focusOffset);
+  const atEnd = !r.toString().length;
+  const txt = serInline(blk);
+  if (atEnd && /\n\s*$/.test(txt)){   // 마지막 줄이 비어 있으면 → 말풍선 끝내고 보통 줄로
+    e.preventDefault();
+    while (blk.lastChild && (blk.lastChild.nodeName === 'BR' || (blk.lastChild.nodeType === 3 && !blk.lastChild.nodeValue.trim()))) blk.removeChild(blk.lastChild);
+    const d = document.createElement('div'); d.innerHTML = '<br>'; blk.after(d);
+    const c = document.createRange(); c.setStart(d, 0); c.collapse(true); sel.removeAllRanges(); sel.addRange(c);
+    srcSync(); return;
+  }
+  e.preventDefault();
+  document.execCommand('insertLineBreak');
+  if (atEnd && !blk.lastChild?.nextSibling && blk.lastChild?.nodeName === 'BR' && !/<br>\s*<br>$/i.test(blk.innerHTML)) blk.appendChild(document.createElement('br'));   // 끝에서 줄바꿈하면 빈 줄이 보이게
   srcSync();
 });
 srcEd.addEventListener('input', e => {
@@ -1187,7 +1240,7 @@ function update() {
     ? `문단 ${lines.length}개 · ${lines.join('').length.toLocaleString()}자` : '';
 }
 
-['src','blank','size','speaker','trim','spaces','invis','lineno','msgOn'].forEach(id => {
+['src','blank','size','speaker','trim','spaces','invis','lineno','dots','msgOn'].forEach(id => {
   const e = $(id);
   e.addEventListener(e.tagName === 'TEXTAREA' ? 'input' : 'change', update);
 });
@@ -1589,7 +1642,7 @@ function parseValues(text, C, U){
   const all = text.trim().split(/\r?\n/).map(l=>l.trim()).filter(Boolean)
     .filter(l => !/^[≡▸]/.test(l) && !/^♪\s*LYRICS/.test(l) && !/^(PLAYLIST|TRACK|LYRICS)\b/.test(l));   // 탭 이름 줄(확장 프로그램 복사)
   const i01 = all.findIndex(l => /^01/.test(l));
-  if (i01 < 0) stop('"01이름…" 낙서 줄을 못 찾았어요');
+  if (i01 < 0) stop('"01이름⋯" 낙서 줄을 못 찾았어요');
   const head = all.slice(0, i01).filter(l => /[\p{L}\p{N}]/u.test(l));
   if (head.length < 4) stop(`01 줄 앞에 위치·날짜·D+·시간 줄이 모자라요 (지금 ${head.length}줄)`);
   const t = head.slice(3).join(' ').split(/\s+/);
@@ -1618,7 +1671,7 @@ function parseZombie(text, C, U){
   raw.forEach(l => { const m = l.match(/^(?:▸\s*)?SURVIVOR\s*0?([12])\s*(.*)$/); if (m){ const nm = m[1] === '1' ? C : U; hk[m[1]] = m[2].startsWith(nm) ? m[2].slice(nm.length).trim() : m[2].trim(); } });
   const all = raw.filter(l => !/^[≡▸●]/.test(l) && !/^(SURVIVORS?\b|0?\d+\s*ALIVE\b|REC\b)/.test(l));
   const i01 = all.findIndex(l => /^01/.test(l));
-  if (i01 < 0) stop('"01이름…" 낙서 줄을 못 찾았어요');
+  if (i01 < 0) stop('"01이름⋯" 낙서 줄을 못 찾았어요');
   const head = all.slice(0, i01).filter(l => /[\p{L}\p{N}]/u.test(l));
   if (head.length < 4) stop(`01 줄 앞에 위치·날짜·D+·시간 줄이 모자라요 (지금 ${head.length}줄)`);
   const t = head.slice(3).join(' ').split(/\s+/);
@@ -2190,7 +2243,7 @@ renderRep(); update();
 /* ---------- 티스토리 백업 탭도 새로고침해도 안 날아가게 ---------- */
 (() => {
   const KEY = 'tb-backup-v1';
-  const ids = ['src','blank','size','speaker','trim','spaces','invis','lineno'];
+  const ids = ['src','blank','size','speaker','trim','spaces','invis','lineno','dots'];
   try {
     const d = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (d) {
